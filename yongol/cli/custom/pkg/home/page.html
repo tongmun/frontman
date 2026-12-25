@@ -331,6 +331,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
   const HOME_URL = "/api/front/home";
   const REQUEST_LIMIT_MS = 15000;
+  const REFRESH_MS = 15000;
   const SOCKET_URL = `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/ws/tongmun`;
   const RESERVED_NAMES = ["front", "api", "ws", "v1", "health", "tongmun"];
 
@@ -386,8 +387,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
   let services = [];
   let excludedCount = 0;
-  let shownBody = "";
+  let shownAccount = "";
   let decisions = [];
+  // 서버가 보관한 결정 요청의 상태. null이면 브라우저가 WebSocket으로 직접 받는 이전 방식이다.
+  let storedStatus = null;
+  let confirmedAt = 0;
+  let refreshTimer = 0;
+  let checking = false; // 사용자가 누른 확인이 진행 중인가
   let socket = null;
   let mayConnect = true; // 끊기면 false. 사용자가 누를 때만 다시 켜서 반복 연결을 막는다.
   let selectedGroup = "MAN";
@@ -545,6 +551,33 @@ button { font: inherit; color: inherit; cursor: pointer; }
     return valid ? { service: raw.service, id: raw.id, title: raw.title } : null;
   }
 
+  // 두 필드가 모두 없으면 이전 서버다. 그 밖에 알 수 없는 값은 조회 실패로 보아 0건으로 표시하지 않는다.
+  function readStatus(payload) {
+    const older = payload.decisionStatus === undefined && payload.decisions === undefined;
+    if (older || payload.decisionStatus === "legacy") return null;
+    const readable = ["connected", "disconnected"].includes(payload.decisionStatus)
+      && Array.isArray(payload.decisions);
+    return readable ? payload.decisionStatus : "unavailable";
+  }
+
+  function readStoredDecisions(list) {
+    const seen = new Set();
+    const accepted = [];
+    for (const raw of list) {
+      const valid = isObject(raw)
+        && raw.type === "decision_required"
+        && raw.topic === "decision.requested"
+        && [raw.service, raw.id, raw.title].every(isText)
+        && services.some((service) => service.name === raw.service && service.group === "MAN");
+      if (!valid) continue;
+      const key = JSON.stringify([raw.service, raw.id]);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      accepted.push({ service: raw.service, id: raw.id, title: raw.title });
+    }
+    return accepted;
+  }
+
   // ---------- 탭과 앱 ----------
 
   function buildTabs() {
@@ -644,13 +677,56 @@ button { font: inherit; color: inherit; cursor: pointer; }
     body.append(el("span", "item-service", service.title), el("span", "item-text", decision.title));
     link.append(makeIcon(service), body);
     const item = el("li");
+    item.dataset.key = decisionKey(decision);
     item.append(link);
     return item;
   }
 
+  const decisionKey = (decision) => JSON.stringify([decision.service, decision.id, decision.title]);
+
+  // 달라진 항목만 넣고 빼서, 목록을 새로 받아도 키보드 초점과 읽던 위치가 유지된다.
+  function renderDecisions() {
+    const list = byId("decisions");
+    const focused = list.contains(document.activeElement) ? document.activeElement : null;
+    const wanted = new Set(decisions.map(decisionKey));
+    const kept = new Map();
+    for (const item of [...list.children]) {
+      if (wanted.has(item.dataset.key)) kept.set(item.dataset.key, item);
+      else item.remove();
+    }
+    decisions.forEach((decision, index) => {
+      const item = kept.get(decisionKey(decision)) ?? makeDecision(decision);
+      if (list.children[index] !== item) list.insertBefore(item, list.children[index] ?? null);
+    });
+    if (focused && document.activeElement !== focused) {
+      (focused.isConnected ? focused : byId("reconnect")).focus({ preventScroll: true });
+    }
+  }
+
+  // 같은 글을 다시 넣지 않아 화면 낭독기가 갱신 때마다 되풀이해 읽지 않는다.
+  function setText(id, text) {
+    if (byId(id).textContent !== text) byId(id).textContent = text;
+  }
+
+  function storedView() {
+    const count = decisions.length;
+    const caution = "목록을 보거나 서비스를 열어도 승인되거나 처리되지 않습니다.";
+    if (storedStatus === "unavailable") {
+      return { pill: "pill warn", state: "확인 불가", note: "보관함을 조회하지 못해 결정 요청이 있는지 알 수 없습니다." };
+    }
+    if (storedStatus === "disconnected") {
+      const saved = count > 0 ? `아래는 저장된 요청 ${count}건입니다. ${caution}` : "저장된 결정 요청은 없습니다.";
+      return { pill: "pill warn", state: "연결 끊김", note: `MsgMan 연결이 끊겨 새 요청을 확인할 수 없습니다. ${saved}` };
+    }
+    if (count > 0) return { pill: "pill strong", state: `${count}건`, note: `저장된 결정 요청입니다. ${caution}` };
+    return { pill: "pill", state: "없음", note: "저장된 결정 요청이 없습니다." };
+  }
+
   function renderState() {
     let view = { pill: "pill warn", state: "미연결", note: "통문에 연결되지 않아 결정 요청이 있는지 알 수 없습니다." };
-    if (socket?.readyState === WebSocket.CONNECTING) {
+    if (storedStatus) {
+      view = storedView();
+    } else if (socket?.readyState === WebSocket.CONNECTING) {
       view = { pill: "pill", state: "연결 중", note: "통문에 연결하고 있습니다." };
     } else if (decisions.length > 0) {
       view = { pill: "pill strong", state: `${decisions.length}건`, note: "" };
@@ -658,16 +734,25 @@ button { font: inherit; color: inherit; cursor: pointer; }
       view = { pill: "pill", state: "연결됨", note: "연결된 뒤 받은 결정 요청이 없습니다." };
     }
     byId("news-state").className = view.pill;
-    byId("news-state").textContent = view.state;
-    byId("news-note").textContent = view.note;
+    setText("news-state", view.state);
+    setText("news-note", view.note);
     byId("news-note").hidden = view.note === "";
-    byId("reconnect").hidden = socket !== null;
+    byId("reconnect").hidden = !storedStatus && socket !== null;
+    let action = "다시 연결";
+    if (storedStatus) action = checking ? "확인 중" : "지금 확인";
+    setText("reconnect", action);
   }
 
   function renderHome() {
     renderLauncher();
     byId("decisions").replaceChildren(...decisions.map(makeDecision));
     renderState();
+  }
+
+  function renderNews() {
+    renderBadges();
+    renderState();
+    renderDecisions();
   }
 
   function receive(data) {
@@ -721,7 +806,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
     decisions = [];
     services = [];
     excludedCount = 0;
-    shownBody = "";
+    shownAccount = "";
+    storedStatus = null;
     byId("home").hidden = true;
     renderHome();
     byId("email").textContent = "";
@@ -738,12 +824,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
     byId("gate").hidden = false;
   }
 
-  function showHome(body, payload) {
-    // 응답이 달라지면 계정이나 권한이 바뀐 것으로 보고 이전 연결과 요청을 버린다.
-    if (body !== shownBody) {
+  function showHome(payload) {
+    const status = readStatus(payload);
+    const account = JSON.stringify([payload.email, payload.services]);
+    const accountChanged = account !== shownAccount;
+    // 계정이나 권한, 받는 방식이 바뀌면 이전 연결과 요청을 버린다.
+    if (accountChanged || (status === null) !== (storedStatus === null)) {
       disconnect();
       decisions = [];
-      shownBody = body;
+    }
+    storedStatus = status;
+    confirmedAt = Date.now();
+    if (accountChanged) {
+      shownAccount = account;
       services = readServices(payload.services);
       excludedCount = payload.services.length - services.length;
       byId("email").textContent = payload.email;
@@ -751,10 +844,22 @@ button { font: inherit; color: inherit; cursor: pointer; }
       byId("email").hidden = false;
       byId("logout").hidden = false;
       byId("gate").hidden = true;
+    }
+    if (status) decisions = status === "unavailable" ? [] : readStoredDecisions(payload.decisions);
+    if (accountChanged) {
       renderHome();
       byId("home").hidden = false;
+    } else {
+      renderNews();
     }
-    if (!socket && mayConnect) connect();
+    if (status) scheduleRefresh();
+    else if (!socket && mayConnect) connect();
+  }
+
+  // 확인에 성공한 뒤에만 다음 확인을 잡는다. 실패하면 화면을 비우고 사용자가 누를 때까지 기다린다.
+  function scheduleRefresh() {
+    clearTimeout(refreshTimer);
+    if (document.visibilityState === "visible") refreshTimer = setTimeout(checkHome, REFRESH_MS);
   }
 
   async function requestHome(signal) {
@@ -780,10 +885,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
     const valid = isObject(payload)
       && isText(payload.email)
       && Array.isArray(payload.services);
-    return valid ? { body, payload } : { gate: "failed" };
+    return valid ? { payload } : { gate: "failed" };
   }
 
   function cancelRequest() {
+    clearTimeout(refreshTimer);
+    checking = false;
     latestRequest += 1;
     activeController?.abort();
     activeController = null;
@@ -806,8 +913,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
     }
 
     if (request !== latestRequest) return;
+    activeController = null;
+    checking = false;
     if (result.gate) showGate(result.gate);
-    else showHome(result.body, result.payload);
+    else showHome(result.payload);
+  }
+
+  // 이미 확인하고 있으면 새 요청을 보내지 않고 그 결과를 기다린다.
+  function checkNow() {
+    if (!activeController) checkHome();
+    checking = true;
+    renderState();
   }
 
   function recheck() {
@@ -826,7 +942,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
   recheck();
 
   byId("retry").addEventListener("click", retry);
-  byId("reconnect").addEventListener("click", retry);
+  byId("reconnect").addEventListener("click", () => {
+    if (storedStatus) checkNow();
+    else retry();
+  });
 
   // 떠날 때 비워 두어 뒤로 가기로 복원돼도 이전 정보가 보이지 않게 한다.
   window.addEventListener("pagehide", () => {
@@ -836,10 +955,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) recheck();
   });
-  // 연결이 살아 있으면 받은 요청을 둔 채 확인하고, 아니면 먼저 비운다.
+  // 숨은 동안에는 갱신하지 않는다. 다시 보일 때 연결이 살아 있거나 방금 확인한 화면이면
+  // 그대로 둔 채 확인하고, 아니면 먼저 비운다.
   document.addEventListener("visibilitychange", () => {
+    clearTimeout(refreshTimer);
     if (document.visibilityState !== "visible") return;
-    if (socket) checkHome();
+    const fresh = storedStatus !== null && Date.now() - confirmedAt < REFRESH_MS;
+    if (socket || fresh) checkHome();
     else recheck();
   });
 })();

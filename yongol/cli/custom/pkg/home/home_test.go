@@ -40,6 +40,27 @@ func TestIdentityAccepts(t *testing.T) {
 	}
 }
 
+func TestSubscribe(t *testing.T) {
+	const in = `[{"name":"office","title":"결재","group":"MAN","subscribe":["ask","decision.requested"]},` +
+		`{"name":"near","title":"비슷한 주제","group":"MAN","subscribe":["decision.requested.x","decision.*","Decision.requested"]},` +
+		`{"name":"empty","title":"빈 배열","group":"MAN","subscribe":[]},` +
+		`{"name":"old","title":"필드 없음","group":"MAN"},` +
+		`{"name":"erp","title":"ERP","group":"APP"},` +
+		`{"name":"build","title":"빌드","group":"MAN","subscribe":["decision.requested"]}]`
+	list, ok := parseList(pack(in))
+	if got := strings.Join(decisionServices(list), ","); !ok || got != "office,build" {
+		t.Errorf("구독 권한: %v %q", ok, got)
+	}
+	services, ok := parseServices(pack(in))
+	got, err := json.Marshal(services)
+	if !ok || err != nil || len(services) != 6 || strings.Contains(string(got), "subscribe") || strings.Contains(string(got), "decision.requested") {
+		t.Errorf("화면에 낼 목록: %v %s %v", ok, got, err)
+	}
+	if list, ok = parseList(pack(`[]`)); !ok || decisionServices(list) == nil {
+		t.Error("빈 목록의 권한은 nil이 아닌 빈 배열이어야 한다")
+	}
+}
+
 func TestIdentityRefuses(t *testing.T) {
 	const email = "user@example.com"
 	item := func(s string) http.Header { return headers(email, pack(s)) }
@@ -76,6 +97,18 @@ func TestIdentityRefuses(t *testing.T) {
 		"제목에 제어 문자":  item(`[{"name":"a","title":"A\u0000","group":"MAN"}]`),
 		"모르는 탭":      item(`[{"name":"a","title":"A","group":"man"}]`),
 		"같은 이름 둘":    item(`[{"name":"a","title":"A","group":"MAN"},{"name":"a","title":"B","group":"APP"}]`),
+		"APP의 구독":    item(`[{"name":"a","title":"A","group":"APP","subscribe":["decision.requested"]}]`),
+		"ADM의 빈 구독":  item(`[{"name":"a","title":"A","group":"ADM","subscribe":[]}]`),
+		"구독 null":    item(`[{"name":"a","title":"A","group":"MAN","subscribe":null}]`),
+		"구독 문자열":     item(`[{"name":"a","title":"A","group":"MAN","subscribe":"decision.requested"}]`),
+		"구독 원소 숫자":   item(`[{"name":"a","title":"A","group":"MAN","subscribe":[1]}]`),
+		"구독 원소 null": item(`[{"name":"a","title":"A","group":"MAN","subscribe":[null]}]`),
+		"빈 주제":       item(`[{"name":"a","title":"A","group":"MAN","subscribe":[""]}]`),
+		"주제 둘레 공백":   item(`[{"name":"a","title":"A","group":"MAN","subscribe":[" decision.requested"]}]`),
+		"같은 주제 둘":    item(`[{"name":"a","title":"A","group":"MAN","subscribe":["x","x"]}]`),
+		"구독 대문자":     item(`[{"name":"a","title":"A","group":"MAN","Subscribe":["x"]}]`),
+		"구독이 제목 대신":  item(`[{"name":"a","group":"MAN","subscribe":["x"]}]`),
+		"구독과 모르는 필드": item(`[{"name":"a","title":"A","group":"MAN","subscribe":["x"],"publish":["x"]}]`),
 	} {
 		if _, services, ok := identity(h, h.Get(emailHeader), h.Get(servicesHeader)); ok || services != nil {
 			t.Errorf("%s: 받았다", name)
@@ -175,6 +208,30 @@ func TestAdmitInputs(t *testing.T) {
 				t.Fatalf("거절하지 않았다: %v %v", err, home)
 			}
 		})
+	}
+}
+
+// Admit을 거치지 않은 값이 와도 조회하기 전에 거절한다.
+func TestDecisionsRefuses(t *testing.T) {
+	for name, tc := range map[string]struct{ email, services any }{
+		"입력 없음":   {nil, nil},
+		"전자우편 아님": {"user", pack(`[]`)},
+		"목록 꼴 아님": {"user@example.com", "[]"},
+		"문자열 아님":  {"user@example.com", []any{}},
+		"APP의 구독": {"user@example.com", pack(`[{"name":"a","title":"A","group":"APP","subscribe":["decision.requested"]}]`)},
+	} {
+		c := flow{context.Background(), tm.NewContext()}
+		err := Decisions(c, tm.Backing{
+			tm.InSpec{Name: "email", Value: tc.email},
+			tm.InSpec{Name: "services", Value: tc.services},
+			tm.OutSpec{Name: "decisions", Path: []string{"home", "decisions"}},
+			tm.OutSpec{Name: "decision-status", Path: []string{"home", "decision-status"}},
+		})
+		_, stored := c.MapContext.Get("home")
+		var refused *service.ServiceError
+		if !errors.As(err, &refused) || refused.Status != http.StatusUnauthorized || stored {
+			t.Errorf("%s: 거절하지 않았다: %v", name, err)
+		}
 	}
 }
 

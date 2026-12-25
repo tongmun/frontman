@@ -1,0 +1,18 @@
+opencliVersion: 1.0.0-alpha.16
+info: {title: "frontman", version: "0.1.0", binary: "frontman", summary: "통문이 확인한 사용자에게 쓸 수 있는 서비스를 보여 주는 첫 화면."}
+commands:
+  "frontman serve":
+    kind: action
+    summary: 첫 화면의 서버를 띄우고, 직접 모드에서는 MsgMan의 결정 요청을 인수해 보관한다.
+    description: |
+      8080 포트에서 통문이 넘긴 첫 화면과 홈 정보 요청에 클러스터 안의 HTTP로 답한다. 브라우저의 HTTPS는 통문이 받는다.
+      X-Tongmun-Email과 X-Tongmun-Services 헤더를 그대로 믿으므로 통문만 닿는 곳에서 띄운다.
+      TONGMUN_CLIENT_URL이 없으면 이전 단계 모드다. 서버는 구독하지 않고 브라우저가 통문의 /ws/tongmun에 접속해 결정 요청을 받으려 한다.
+      최신 통문은 /ws/tongmun을 503으로 거부하므로 이전 단계 모드의 화면은 미연결로 표시되고 결정 요청을 받지 못한다.
+      TONGMUN_CLIENT_URL에 MsgMan의 내부 주소를 wss://host:port/ws 꼴로 지정하면 직접 모드다. 통문을 거치지 않고 상호 TLS로 접속한다.
+      포트는 반드시 적는다. 평문 ws와 인증 정보, query, fragment가 든 주소는 거부하고 시작하지 않는다.
+      직접 모드는 TONGMUN_CLIENT_CA_FILE, TONGMUN_CLIENT_CERT_FILE, TONGMUN_CLIENT_KEY_FILE의 인증서를 쓰고 인스턴스 이름은 front로 고정한다.
+      TONGMUN_CLIENT_INSTANCE는 생략할 수 있다. 직접 모드에서 지정하면 front만 허용하고 다른 값이면 시작하지 않는다.
+      MsgMan에서 front가 승인·등록된 뒤에 발행된 decision.requested만 받는다.
+      받은 결정 요청은 PG 환경변수로 지정한 PostgreSQL의 frontman.decisions에 커밋한 뒤에만 인수를 확인한다. 인수 확인은 사람의 결정이 아니다.
+    x-tangdown: Serve

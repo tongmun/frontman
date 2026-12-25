@@ -49,7 +49,7 @@ paths:
     get:
       operationId: Home
       tags: [home]
-      summary: 이 요청의 사용자와 그 사람이 쓸 수 있는 서비스.
+      summary: 이 요청의 사용자와 그 사람이 쓸 수 있는 서비스, 그 사람에게 온 결정 요청.
       security: []
       parameters:
         - $ref: '#/components/parameters/TongmunEmail'
@@ -73,17 +73,34 @@ components:
       name: X-Tongmun-Services
       in: header
       required: true
-      description: 그 사용자가 쓸 수 있는 서비스의 JSON 배열을 채움 문자 없는 base64url로 적은 것. 원소는 name, title, group뿐이다.
+      description: 그 사용자가 쓸 수 있는 서비스의 JSON 배열을 채움 문자 없는 base64url로 적은 것. 원소는 name, title, group이고 MAN에만 구독이 허락된 주제의 배열 subscribe가 더 있을 수 있다. subscribe는 응답에 내지 않는다.
       schema: {type: string}
   schemas:
     Home:
       type: object
-      required: [email, services]
+      required: [email, services, decisions, decisionStatus]
       properties:
         email: {type: string}
         services:
           type: array
           items: {$ref: '#/components/schemas/Service'}
+        decisions:
+          type: array
+          description: 이 사용자에게 온 결정 요청. decision.requested의 구독이 허락된 토문의 것만 있다. 없으면 빈 배열이다.
+          items: {$ref: '#/components/schemas/Decision'}
+        decisionStatus:
+          type: string
+          enum: [legacy, connected, disconnected, unavailable]
+          description: 서버가 결정 요청을 받는 상태.
+    Decision:
+      type: object
+      required: [type, service, topic, id, title]
+      properties:
+        type: {type: string, enum: [decision_required]}
+        service: {type: string, description: 결정을 청한 토문의 이름. services의 name 가운데 하나다.}
+        topic: {type: string, enum: [decision.requested]}
+        id: {type: string}
+        title: {type: string}
     Service:
       type: object
       required: [name, title, group]

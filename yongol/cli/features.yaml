@@ -1,4 +1,12 @@
 features:
+  - id: app
+    name: 서버와 결정 요청 인수
+    desc: 첫 화면의 서버를 띄우고, 직접 모드에서는 MsgMan이 배달한 결정 요청을 인수해 보관한다.
+    ops:
+      - op: Serve
+        path: "frontman serve"
+        desc: MsgMan 구독을 열고 통문이 넘긴 요청에 답한다. 서버가 끝나면 구독을 닫는다.
+        public: true
   - id: home
     name: 첫 화면
     desc: 통문이 확인한 사용자에게 그 사람이 쓸 수 있는 서비스를 보여 준다. 신원과 목록은 통문이 요청 헤더에 넣은 것만 쓴다.
@@ -17,5 +25,5 @@ features:
         public: true
       - op: Home
         path: GET /api/front/home
-        desc: 이 요청의 사용자와 그 사람이 쓸 수 있는 서비스의 표시용 정보.
+        desc: 이 요청의 사용자와 그 사람이 쓸 수 있는 서비스의 표시용 정보, 그 사람에게 온 결정 요청.
         public: true

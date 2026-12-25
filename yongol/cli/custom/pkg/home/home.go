@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/mail"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -79,27 +80,86 @@ func validEmail(s string) bool {
 	return err == nil && a.Address == s
 }
 
-// parseServices는 약속한 세 필드만 있는 목록을 받는다. 다른 필드가 섞이면 걸러 내지 않고 거절한다.
-func parseServices(encoded string) ([]any, bool) {
+// listed는 목록의 서비스 하나다. subscribe는 권한을 가리는 데만 쓰고 화면에 내지 않는다.
+type listed struct {
+	name, title, group string
+	subscribe          []string
+}
+
+// parseList는 약속한 세 필드와 MAN에만 붙는 subscribe만 있는 목록을 받는다.
+// 다른 필드가 섞이면 걸러 내지 않고 거절한다.
+func parseList(encoded string) ([]listed, bool) {
 	data, err := unpadded.DecodeString(encoded)
 	if err != nil || !utf8.Valid(data) {
 		return nil, false
 	}
-	var items []map[string]string
+	var items []map[string]json.RawMessage
 	if json.Unmarshal(data, &items) != nil || items == nil {
 		return nil, false
 	}
-	services, seen := make([]any, 0, len(items)), map[string]bool{}
+	list, seen := make([]listed, 0, len(items)), map[string]bool{}
 	for _, item := range items {
-		name, title, group := item["name"], item["title"], item["group"]
-		if len(item) != 3 || !serviceName.MatchString(name) || reservedNames[name] || seen[name] || !validTitle(title) ||
-			(group != "MAN" && group != "APP" && group != "ADM") {
+		var s listed
+		fields := 3
+		if raw, ok := item["subscribe"]; ok {
+			fields++
+			if s.subscribe, ok = parseTopics(raw); !ok {
+				return nil, false
+			}
+		}
+		for key, to := range map[string]*string{"name": &s.name, "title": &s.title, "group": &s.group} {
+			if json.Unmarshal(item[key], to) != nil {
+				return nil, false
+			}
+		}
+		if len(item) != fields || !serviceName.MatchString(s.name) || reservedNames[s.name] || seen[s.name] || !validTitle(s.title) ||
+			(s.group != "MAN" && s.group != "APP" && s.group != "ADM") || (s.subscribe != nil && s.group != "MAN") {
 			return nil, false
 		}
-		seen[name] = true
-		services = append(services, map[string]any{"name": name, "title": title, "group": group})
+		seen[s.name] = true
+		list = append(list, s)
+	}
+	return list, true
+}
+
+// parseTopics는 통문이 등록할 때와 같은 기준으로 주제의 배열을 읽는다. 빈 배열은 받고 null은 거절한다.
+func parseTopics(raw json.RawMessage) ([]string, bool) {
+	var topics []string
+	if json.Unmarshal(raw, &topics) != nil || topics == nil {
+		return nil, false
+	}
+	seen := map[string]bool{}
+	for _, topic := range topics {
+		if topic == "" || len(topic) > 256 || strings.TrimSpace(topic) != topic || strings.ContainsAny(topic, "\x00\n\r") || seen[topic] {
+			return nil, false
+		}
+		seen[topic] = true
+	}
+	return topics, true
+}
+
+// parseServices는 화면에 낼 세 필드만 돌려준다.
+func parseServices(encoded string) ([]any, bool) {
+	list, ok := parseList(encoded)
+	if !ok {
+		return nil, false
+	}
+	services := make([]any, 0, len(list))
+	for _, s := range list {
+		services = append(services, map[string]any{"name": s.name, "title": s.title, "group": s.group})
 	}
 	return services, true
+}
+
+// decisionServices는 이 사용자가 결정 요청을 볼 수 있는 토문의 이름이다.
+func decisionServices(list []listed) []string {
+	allowed := []string{}
+	for _, s := range list {
+		if s.group == "MAN" && slices.Contains(s.subscribe, decisionTopic) {
+			allowed = append(allowed, s.name)
+		}
+	}
+	return allowed
 }
 
 func validTitle(s string) bool {
@@ -127,6 +187,27 @@ func Admit(c tm.Context, b tm.Backing) error {
 	return b.Set(c, "services", services)
 }
 
+// Decisions는 Admit이 확인한 사용자의 결정 요청과 구독 상태를 읽는다. 홈 정보만 부른다.
+// services는 Admit이 받은 것과 같은 헤더의 값이다. 구독 권한은 맥락에 남기지 않고 여기서만 읽는다.
+func Decisions(c tm.Context, b tm.Backing) error {
+	emailInput, _ := b.Get(c, "email")
+	listInput, _ := b.Get(c, "services")
+	email, emailOK := emailInput.(string)
+	encoded, listOK := listInput.(string)
+	list, ok := parseList(encoded)
+	if !emailOK || !listOK || !ok || !validEmail(email) {
+		return service.New(http.StatusUnauthorized, "unauthorized", "통문이 확인한 요청이 아닙니다")
+	}
+	decisions, status := readDecisions(tm.GoContext(c), email, decisionServices(list))
+	if decisions == nil {
+		decisions = []any{}
+	}
+	if err := b.Set(c, "decisions", decisions); err != nil {
+		return err
+	}
+	return b.Set(c, "decision-status", status)
+}
+
 // Page는 첫 화면과 그 화면의 콘텐츠 보안 정책을 낸다.
 func Page(c tm.Context, b tm.Backing) error {
 	r, _ := tm.GoContext(c).Value(gin.ContextRequestKey).(*http.Request)
@@ -141,6 +222,9 @@ func Page(c tm.Context, b tm.Backing) error {
 
 // Funcs는 TANGDOWN 문서가 부르는 함수다.
 var Funcs = tm.Registry{
-	"Admit": {Fn: Admit, Usage: "in: {email: string, services: string}\nout: {email: string, services: any}\n"},
-	"Page":  {Fn: Page, Usage: "in: {}\nout: {content: string, policy: string}\n"},
+	"Admit":     {Fn: Admit, Usage: "in: {email: string, services: string}\nout: {email: string, services: any}\n"},
+	"Decisions": {Fn: Decisions, Usage: "in: {email: string, services: string}\nout: {decisions: any, decision-status: string}\n"},
+	"Page":      {Fn: Page, Usage: "in: {}\nout: {content: string, policy: string}\n"},
+	"Open":      {Fn: Open, Usage: "in: {}\nout: {}\n"},
+	"Close":     {Fn: Close, Usage: "in: {}\nout: {}\n"},
 }
