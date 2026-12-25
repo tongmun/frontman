@@ -42,7 +42,7 @@ HTML은 용골 `custom/pkg`에 `go:embed`로 넣고 `response.File`로 응답한
 
 ## MAN에서 토문 관리
 
-통문이 사용자의 MAN 목록에 `trman`을 포함하고 TRMan이 `GET /api/trman/catalog`를 허용해야 **＋ 토문 추가**와 읽기 전용 현황판 `/trman/`이 나타난다. 두 관리 API는 [FrontMan 화면](yongol/cli/custom/pkg/home/page.html)이 같은 출처의 통문을 거쳐 [TRMan](https://github.com/tongmun/trman)에 요청한다. FrontMan 서버는 배포 권한이나 클러스터 자격 증명을 사용하지 않는다. 검토 화면에서 등록 세대, 웹·API 경로, 내부 포트, OpenAPI와 정책 지문을 확인할 수 있다.
+통문이 사용자의 MAN 목록에 `trman`을 포함하고 TRMan이 `GET /api/trman/catalog`를 허용해야 **＋ 토문 추가**가 나타난다. 읽기 전용 현황판 `/trman/` 아이콘은 그 뒤 브라우저가 같은 출처의 `GET /trman/`에서 200과 `text/html`을 확인한 경우에만 나타난다. 이 확인이 실패해도 토문 관리에는 영향이 없다. 두 관리 API는 [FrontMan 화면](yongol/cli/custom/pkg/home/page.html)이 같은 출처의 통문을 거쳐 [TRMan](https://github.com/tongmun/trman)에 요청한다. FrontMan 서버는 배포 권한이나 클러스터 자격 증명을 사용하지 않는다. 검토 화면에서 등록 세대, 웹·API 경로, 내부 포트, OpenAPI와 정책 지문을 확인할 수 있다.
 
 통문은 서비스 접근 권한과 변경 요청의 출처를 검사한다. TRMan은 통문이 넣은 전자우편을 `TRMAN_ADMINS`와 대조하고 변경 시 HTTPS 출처를 다시 확인한다. GateMan에서 계약을 강제하는 경우 아래 두 경로와 메서드를 실제 정책에 반영해야 한다. 홈 경로만 허용하면 관리 화면은 사용할 수 없다.
 
