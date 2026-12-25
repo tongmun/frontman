@@ -30,6 +30,12 @@ FrontMan은 통문만 부르는 내부 서버다. 로그인, 세션, 서비스�
 
 HTML은 통문의 로그인 화면처럼 용골 `custom/pkg`에 `go:embed`로 넣고 `response.File`로 응답한다. STML은 쓰지 않는다.
 
+## MAN에서 PushMan 열기
+
+[통문 서비스 목록](https://github.com/tongmun/tongmun#pushman-등록-예시)에 웹 기능이 있는 PushMan을 `name=pushman`, `title=PushMan`, `group=MAN`으로 등록하면 허용된 사용자에게 `/pushman/` 카드가 표시된다. TRMan이 관리하는 대상은 준비 완료 뒤 열 수 있다. FrontMan에 별도 GitHub 계정이나 토큰을 등록할 필요가 없다.
+
+저장소 조회와 정책 변경은 통문을 거쳐 PushMan이 처리한다. 카드가 보인다고 해서 정책 변경이나 GitHub 반출이 허용되지는 않는다.
+
 ## MAN에서 토문 관리
 
 통문이 사용자의 MAN 목록에 `trman`을 포함하고 TRMan이 `GET /api/trman/catalog`를 허용해야 **＋ 토문 추가**가 나타난다. TRMan 자체에는 별도 홈 링크가 없다. 두 관리 API는 [FrontMan 화면](yongol/cli/custom/pkg/home/page.html)이 같은 출처의 통문을 거쳐 [TRMan](https://github.com/tongmun/trman)에 요청한다. FrontMan 서버는 배포 권한이나 클러스터 자격 증명을 사용하지 않는다.
@@ -75,6 +81,10 @@ HTML은 통문의 로그인 화면처럼 용골 `custom/pkg`에 `go:embed`로 �
 인스턴스 이름은 `front`로 고정한다. `TONGMUN_CLIENT_INSTANCE`를 지정한다면 값은 `front`여야 한다. 같은 이름의 새 연결이 이전 연결을 끊으므로 수신 프로세스는 하나만 실행한다. MsgMan에 `front`의 승인과 `decision.requested` 구독 허가가 먼저 있어야 한다. **승인·등록되기 전에 발행된 요청은 나중에 등록해도 오지 않는다.**
 
 ### 발행 계약
+
+직접 모드에서 FrontMan은 접속할 때마다 `decision.requested` 구독과 [Tangdown 수신 조건](yongol/cli/custom/pkg/home/subscriptions/decision.md)을 함께 등록한다. 용골이 구독 문서를 생성물에 복사하고 `go:embed`가 원문을 실행 파일에 포함한다. MsgMan은 발행 대상과 권한을 먼저 확인하고 `payload.type`이 `decision_required`인 새 메시지만 FrontMan에 배달한다. 조건은 주제 승인 범위를 넓히지 않는다. 기존 배달도 받을 수 있으므로 FrontMan이 아래 계약을 다시 검사한다.
+
+모든 MsgMan 인스턴스가 `register.subscription_rules`를 지원하고 통문 Go SDK에 `Config.SubscriptionRules`가 있는지 확인한 뒤 이 판을 사용한다. 등록이 거절돼도 조건을 빼고 재시도하지 않는다.
 
 아래에 모두 맞는 메시지만 결정 요청이다.
 
@@ -151,7 +161,7 @@ cert-manager의 Certificate가 `frontman-tls`를 발급한다. 기존 Secret이 
 
 ## 시험과 빌드
 
-Go 1.27.5와 `/front/`, `backend.auth.type: tongmun`을 지원하는 용골로 빌드한다. 저장소 루트에서 실행한다. `yongl gen`은 기존 출력 폴더를 다시 만들므로 아래 예시는 `artifacts`가 없는 작업 사본에서 실행한다. 생성물은 고치지 않고 명세를 고쳐 다시 생성한다.
+Go 1.27.5와 `/front/`, `backend.auth.type: tongmun`, `custom/pkg/home/subscriptions/`의 구독 문서 복사를 지원하는 용골로 빌드한다. 이전 v11 개발본은 구독 문서를 YGP-002로 거절하므로 구독 문서 지원판이 필요하다. 저장소 루트에서 실행한다. `yongl gen`은 기존 출력 폴더를 다시 만들므로 아래 예시는 `artifacts`가 없는 작업 사본에서 실행한다. 생성물은 고치지 않고 명세를 고쳐 다시 생성한다.
 
 ```sh
 yongl check yongol
@@ -178,6 +188,8 @@ go build -o frontman ./cmd/frontman
 - 미등록·확인 불가 상태, 401·403·409·503 응답과 재조회를 확인했다. 합성 시험은 TRMan의 실제 배포·권한 회수·자료 보존 결과를 검증하지 않는다.
 
 ### 직접 모드 검증
+
+구독 문서 지원판에서 원문과 생성물을 바이트 단위로 대조했다. 격리 환경에서 최초 등록과 재접속 후 MsgMan 원장에 같은 원문이 등록됐고, 진행 보고는 배달 원장에 들어가지 않았다. FrontMan 중단 중에 발행한 지정 결정 요청은 복구 후 저장과 인수 확인까지 마쳤다.
 
 비공개판은 오프라인 Kustomize 렌더링과 OCI 매니페스트·설정·레이어·실행 파일의 지문 대조를 마쳤다. 이미지에서 꺼낸 실행 파일로 격리된 통문·MsgMan·임시 PostgreSQL과 연동해 클라이언트 인증서, PostgreSQL `verify-full`, 인증 후 홈의 `connected`와 `trman` 목록을 확인했다. 인증서와 관리자는 합성 자료를 사용했다. 실제 파드 기동, cert-manager 발급, Secret 마운트, NetworkPolicy 집행과 전체 설치 묶음은 이 시험의 범위 밖이다.
 

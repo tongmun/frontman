@@ -30,6 +30,7 @@ func TestFuncs(t *testing.T) {
 func TestIdentityAccepts(t *testing.T) {
 	for in, want := range map[string]string{
 		`[]`: `[]`,
+		`[{"name":"pushman","title":"PushMan","group":"MAN"}]`: `[{"group":"MAN","name":"pushman","title":"PushMan"}]`,
 		`[{"name":"mdman","title":"문서","group":"MAN"},{"name":"erp-2","title":"임대 관리","group":"APP"},{"name":"shop","title":"Shop","group":"ADM"}]`: `[{"group":"MAN","name":"mdman","title":"문서"},{"group":"APP","name":"erp-2","title":"임대 관리"},{"group":"ADM","name":"shop","title":"Shop"}]`,
 	} {
 		email, services, ok := identity(headers("user@example.com", pack(in)), "user@example.com", pack(in))

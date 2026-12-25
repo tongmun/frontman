@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -28,6 +29,11 @@ const (
 	decisionRequired = "decision_required"
 	inboxInstance    = "front"
 )
+
+// MsgMan이 신규 발행을 판정한다. 기존 배달과 사용자별 권한은 계속 여기서 검사한다.
+//
+//go:embed subscriptions/decision.md
+var decisionRule string
 
 // readDecisions가 돌려주는 상태다.
 const (
@@ -294,7 +300,9 @@ func dialMsgMan(ctx context.Context) (decisionFeed, error) {
 	}
 	client, err := tongmun.Connect(ctx, tongmun.Config{
 		URL: os.Getenv("TONGMUN_CLIENT_URL"), Instance: inboxInstance,
-		Subscribe: []string{decisionTopic}, RootCAs: roots, ClientCertificate: &cert,
+		Subscribe:         []string{decisionTopic},
+		SubscriptionRules: []tongmun.SubscriptionRule{{Topic: decisionTopic, Tangdown: decisionRule}},
+		RootCAs:           roots, ClientCertificate: &cert,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("MsgMan에 접속하지 못했습니다: %w", err)
