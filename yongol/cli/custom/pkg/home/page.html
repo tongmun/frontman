@@ -146,7 +146,7 @@ body:has(.catalog[open]) { overflow: hidden; }
   <main>
     <div id="gate-live" aria-live="polite">
       <section class="gate waiting" id="gate">
-        <h2 id="gate-title">로그인과 권한을 확인하고 있습니다</h2>
+        <h2 id="gate-title">사용 권한을 확인하고 있습니다</h2>
         <p id="gate-text" hidden></p>
         <a class="button primary" id="login" href="/" hidden>로그인</a>
         <button class="button primary" id="retry" type="button" hidden>다시 확인</button>
@@ -205,6 +205,8 @@ body:has(.catalog[open]) { overflow: hidden; }
   "use strict";
 
   const HOME_URL = "/api/front/home";
+  const LOCAL = document.documentElement.hasAttribute("data-local")
+    && location.protocol === "http:" && location.hostname === "localhost";
   const REQUEST_LIMIT_MS = 15000;
   const REFRESH_MS = 15000;
   const SOCKET_URL = `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/ws/tongmun`;
@@ -232,21 +234,25 @@ body:has(.catalog[open]) { overflow: hidden; }
   ];
 
   const GATES = {
-    waiting: { title: "로그인과 권한을 확인하고 있습니다" },
-    signedOut: {
+    waiting: { title: "사용 권한을 확인하고 있습니다" },
+    signedOut: LOCAL ? {
+      title: "로컬 관리자 정보를 확인하지 못했습니다",
+      text: "터미널에서 tongctl mode로 로컬 연결 상태를 확인하세요.",
+      retry: true
+    } : {
       title: "로그인이 필요합니다",
       text: "로그인 정보가 없거나 만료되었습니다. 로그인하면 사용할 수 있는 서비스가 표시됩니다.",
       login: true
     },
     denied: {
       title: "이 계정으로는 홈을 열 수 없습니다",
-      text: "통문이 접근을 허용하지 않았습니다. 다른 계정을 쓰려면 먼저 로그아웃해 주세요.",
+      text: LOCAL ? "로컬 관리자의 홈 접근 권한을 확인하세요." : "통문이 접근을 허용하지 않았습니다. 다른 계정을 쓰려면 먼저 로그아웃해 주세요.",
       retry: true,
       logout: true
     },
     offline: {
       title: "통문에 연결하지 못했습니다",
-      text: "로그인 상태를 확인할 수 없습니다. 네트워크 연결을 확인한 뒤 다시 시도해 주세요.",
+      text: LOCAL ? "터미널에서 tongctl mode로 로컬 연결 상태를 확인하세요." : "로그인 상태를 확인할 수 없습니다. 네트워크 연결을 확인한 뒤 다시 시도해 주세요.",
       retry: true,
       logout: true
     },
@@ -389,7 +395,7 @@ body:has(.catalog[open]) { overflow: hidden; }
   // 두 필드가 모두 없으면 이전 서버다. 그 밖에 알 수 없는 값은 조회 실패로 보아 0건으로 표시하지 않는다.
   function readStatus(payload) {
     const older = payload.decisionStatus === undefined && payload.decisions === undefined;
-    if (older || payload.decisionStatus === "legacy") return null;
+    if (older || payload.decisionStatus === "legacy") return LOCAL ? "unavailable" : null;
     const readable = ["connected", "disconnected"].includes(payload.decisionStatus)
       && Array.isArray(payload.decisions);
     return readable ? payload.decisionStatus : "unavailable";
@@ -1069,7 +1075,7 @@ body:has(.catalog[open]) { overflow: hidden; }
     byId("email").textContent = "";
     byId("email").removeAttribute("title");
     byId("email").hidden = true;
-    byId("logout").hidden = !gate.logout;
+    byId("logout").hidden = LOCAL || !gate.logout;
 
     byId("gate").classList.toggle("waiting", kind === "waiting");
     byId("gate-title").textContent = gate.title;
@@ -1097,10 +1103,10 @@ body:has(.catalog[open]) { overflow: hidden; }
       services = readServices(payload.services);
       catalogChecking = services.some(registry);
       excludedCount = payload.services.length - services.length;
-      byId("email").textContent = payload.email;
-      byId("email").title = payload.email;
+      byId("email").textContent = LOCAL ? "로컬 관리자" : payload.email;
+      byId("email").title = byId("email").textContent;
       byId("email").hidden = false;
-      byId("logout").hidden = false;
+      byId("logout").hidden = LOCAL;
       byId("gate").hidden = true;
     }
     if (status) decisions = status === "unavailable" ? [] : readStoredDecisions(payload.decisions);

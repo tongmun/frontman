@@ -11,6 +11,7 @@ import (
 	"net/mail"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -40,6 +41,20 @@ var (
 var pageTemplate string
 
 var page = ui.Render(pageTemplate)
+
+// 스크립트와 스타일 본문을 바꾸지 않아 두 화면의 CSP 해시는 같다.
+var localPage = strings.Replace(page, `<html lang="ko">`, `<html lang="ko" data-local>`, 1)
+
+func pageFor(r *http.Request) string {
+	origins := r.Header.Values("X-Tongmun-Local-Origin")
+	port, ok := strings.CutPrefix(r.Host, "localhost:")
+	n, err := strconv.ParseUint(port, 10, 16)
+	if ok && err == nil && n >= 1024 && port == strconv.FormatUint(n, 10) &&
+		len(origins) == 1 && origins[0] == "http://"+r.Host {
+		return localPage
+	}
+	return page
+}
 
 // 공통 UI와 첫 화면의 CSS를 합친 최종 응답을 기준으로 해시를 계산한다.
 var scriptSource, styleSource = source("script"), source("style")
@@ -233,7 +248,7 @@ func Page(c tm.Context, b tm.Backing) error {
 	if r == nil {
 		return errors.New("HTTP 요청이 없습니다")
 	}
-	if err := b.Set(c, "content", page); err != nil {
+	if err := b.Set(c, "content", pageFor(r)); err != nil {
 		return err
 	}
 	return b.Set(c, "policy", policy(r.Host))

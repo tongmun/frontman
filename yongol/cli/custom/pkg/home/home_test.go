@@ -236,6 +236,31 @@ func TestDecisionsRefuses(t *testing.T) {
 	}
 }
 
+func TestLocalPage(t *testing.T) {
+	const origin = "http://localhost:18080"
+	for _, c := range []struct {
+		host    string
+		markers []string
+		local   bool
+	}{
+		{"localhost:18080", []string{origin}, true},
+		{"localhost:32001", []string{"http://localhost:32001"}, true},
+		{"localhost:18080", nil, false},
+		{"localhost:18080", []string{origin, origin}, false},
+		{"localhost:18081", []string{origin}, false},
+		{"localhost:80", []string{"http://localhost:80"}, false},
+		{"front.example", []string{"http://front.example"}, false},
+	} {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.Host = c.host
+		r.Header["X-Tongmun-Local-Origin"] = c.markers
+		content := pageFor(r)
+		if strings.Contains(content, " data-local>") != c.local || strings.Replace(content, " data-local>", ">", 1) != page {
+			t.Errorf("host=%q marker=%q local=%v", c.host, c.markers, c.local)
+		}
+	}
+}
+
 func TestPolicy(t *testing.T) {
 	for host, connect := range map[string]string{
 		"front.example.com":       "connect-src 'self' wss://front.example.com/ws/tongmun;",

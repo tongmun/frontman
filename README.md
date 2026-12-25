@@ -17,6 +17,8 @@ FrontMan은 통문만 부르는 내부 서버다. 로그인, 세션, 서비스�
 | `X-Tongmun-Email` | 사용자의 전자우편(ASCII) |
 | `X-Tongmun-Services` | 그 사용자가 쓸 수 있는 서비스의 JSON 배열을 채움 문자 없는 base64url로 적은 것 |
 
+로컬 게이트에서는 통문이 `X-Tongmun-Local-Origin`을 별도로 넣는다. 이 값과 요청 호스트가 일치하고 브라우저가 `http://localhost:<포트>`에서 열렸을 때만 ‘로컬 관리자’로 표시하고 로그인·로그아웃을 숨긴다. 이 표시는 권한을 부여하지 않는다. 통문은 외부 요청에 담긴 같은 이름의 헤더를 제거해야 한다.
+
 통문은 브라우저가 보낸 같은 이름의 헤더를 버린다. FrontMan은 받은 두 헤더를 저장하지 않고 다른 곳에 묻지 않는다.
 
 로그아웃은 같은 출처의 `POST /api/tongmun/logout`으로 요청한다. 폼을 보낼 때 통문이 `Origin`을 확인할 수 있도록 [매니페스트](yongol/manifest.yaml)에 `backend.security_headers.referrer_policy: same-origin`을 명시한다.
