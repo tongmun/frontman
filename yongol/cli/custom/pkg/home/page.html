@@ -178,6 +178,13 @@ body:has(.catalog[open]) { overflow: hidden; }
             <div id="catalog-results" class="catalog-results"></div>
           </div>
         </dialog>
+        <dialog class="catalog" id="guide" aria-labelledby="guide-title">
+          <header class="catalog-head">
+            <h2 id="guide-title"></h2>
+            <button class="button" id="guide-close" type="button">닫기</button>
+          </header>
+          <div class="catalog-content tomun" id="guide-content"></div>
+        </dialog>
         <div class="empty" id="empty" hidden>
           <h2 id="empty-title"></h2>
           <p id="empty-text"></p>
@@ -309,6 +316,10 @@ body:has(.catalog[open]) { overflow: hidden; }
   const line = (d) => stroke(d, ink, 2.4);
   const ring = (cx, cy, r) => svg("circle", { cx, cy, r, fill: "none", stroke: ink, "stroke-width": 2.4 });
   const OWN_ICONS = {
+    frontman: () => [line("M12 28L32 11L52 28M17 25V52H47V25M27 52V36H37V52")],
+    phoneman: () => [line("M22 9H42Q46 9 46 13V51Q46 55 42 55H22Q18 55 18 51V13Q18 9 22 9ZM29 15H35M30 49H34")],
+    trman: () => [line("M14 16H50V50H14ZM21 26L24 29L29 23M34 26H43M21 39L24 42L29 36M34 39H43")],
+    certman: () => [ring(32,26,15),line("M24 39L21 53L32 47L43 53L40 39M25 26L30 31L39 21")],
     mdman: () => [
       line("M17 11h19l11 11v31H17z M36 11v12h11 M24 31h16 M24 38h12 M24 45h16")
     ],
@@ -486,10 +497,12 @@ body:has(.catalog[open]) { overflow: hidden; }
 
   function renderLauncher() {
     const launchable = services.filter(canLaunch);
+    const guides = visibleGuides();
     for (const group of GROUPS) {
       const tab = byId(`tab-${group.id}`);
       const selected = group.id === selectedGroup;
-      const count = launchable.filter((service) => service.group === group.id).length;
+      const count = launchable.filter((service) => service.group === group.id).length
+        + (group.id === "MAN" ? guides.length : 0);
       tab.setAttribute("aria-selected", String(selected));
       tab.tabIndex = selected ? 0 : -1;
       tab.lastElementChild.textContent = String(count);
@@ -502,10 +515,11 @@ body:has(.catalog[open]) { overflow: hidden; }
     byId("tab-info").textContent = checkingMan ? "토문의 준비 상태를 확인하고 있습니다." : group.info;
     byId("catalog-error").hidden = !catalogUnavailable || group.id !== "MAN";
     byId("apps").replaceChildren(...visible.map(makeApp));
+    if (selectedGroup === "MAN") byId("apps").append(...guides.map((guide) => guide.item));
     if (selectedGroup === "MAN" && inventory) byId("apps").append(addMan());
     renderBadges();
+    byId("empty").hidden = checkingMan || byId("apps").childElementCount > 0;
     byId("apps").hidden = !byId("apps").childElementCount;
-    byId("empty").hidden = checkingMan || !byId("apps").hidden;
     byId("empty-title").textContent = group.emptyTitle;
     byId("empty-text").textContent = group.emptyText;
     byId("excluded").hidden = excludedCount === 0;
@@ -963,6 +977,79 @@ body:has(.catalog[open]) { overflow: hidden; }
     showList();
   });
 
+  // ---------- 로컬 모드 안내 ----------
+  // 서비스로 등록되지 않는 두 토문을 로컬 모드에서만 안내한다. 권한이나 실행 상태를 뜻하지 않는다.
+
+  const FRONT_STATES = {
+    connected: { pill: "pill strong", state: "연결됨", note: "결정 요청을 받는 MsgMan 연결이 유지되고 있습니다." },
+    disconnected: { pill: "pill warn", state: "연결 끊김", note: "MsgMan 연결이 끊겨 새 결정 요청을 확인할 수 없습니다." },
+    unavailable: { pill: "pill warn", state: "확인 불가", note: "결정 요청 보관함의 상태를 조회하지 못했습니다." }
+  };
+  const guideDialog = byId("guide");
+  let openedGuide = null;
+
+  const GUIDES = [
+    { name: "frontman", title: "FrontMan", view: () => {
+      const front = FRONT_STATES[storedStatus] ?? FRONT_STATES.unavailable;
+      return {
+        about: "지금 보고 있는 통문 첫 화면입니다. 사용할 수 있는 서비스와 결정 요청을 모아 보여 줍니다.",
+        rows: [
+          ["결정 연결", el("span", front.pill, front.state)],
+          ["확인 시각", new Date(confirmedAt).toLocaleString("ko-KR")]
+        ],
+        note: `${front.note} 다른 토문의 상태는 포함하지 않습니다.`
+      };
+    } },
+    { name: "phoneman", title: "PhoneMan", view: () => ({
+      about: "Android 폰의 촬영 사진, 통화 녹음 파일, 수신 문자 가운데 사용자가 켠 항목을 지정한 토문에 전달하는 앱입니다.",
+      rows: [["실기기 연결", el("span", "pill warn", "로컬 모드 미지원")]],
+      note: "로컬 모드에서는 실기기 연결을 지원하지 않습니다. 이 화면은 앱의 설치나 연결 여부를 확인하지 않습니다."
+    }) }
+  ].map((guide) => ({ ...guide, item: makeGuide(guide) }));
+
+  // 항목을 한 번만 만들어 목록을 다시 그려도 창을 닫을 때 초점이 돌아온다.
+  function makeGuide(guide) {
+    const button = catalogButton("", () => {
+      openedGuide = guide;
+      renderGuide();
+      guideDialog.showModal();
+    });
+    button.className = "app";
+    button.setAttribute("aria-haspopup", "dialog");
+    const face = el("span", "app-face");
+    face.append(makeIcon(guide));
+    button.append(face, el("span", "app-name", guide.title));
+    const item = el("li");
+    item.append(button);
+    return item;
+  }
+
+  // 같은 이름으로 등록된 서비스가 있으면 그 서비스만 표시한다.
+  function visibleGuides() {
+    if (!LOCAL || !shownAccount) return [];
+    return GUIDES.filter((guide) => !services.some((service) =>
+      [service.name, service.title.toLowerCase()].includes(guide.name)));
+  }
+
+  function renderGuide() {
+    if (!openedGuide) return;
+    const view = openedGuide.view();
+    setText("guide-title", openedGuide.title);
+    byId("guide-content").replaceChildren(
+      el("p", "", view.about), details(view.rows), el("p", "card-note", view.note));
+  }
+
+  function closeGuide() {
+    openedGuide = null;
+    guideDialog.close();
+    byId("guide-content").replaceChildren();
+  }
+
+  byId("guide-close").addEventListener("click", closeGuide);
+  guideDialog.addEventListener("close", () => {
+    if (!guideDialog.open) closeGuide();
+  });
+
   // ---------- 결정 요청 ----------
 
   function makeDecision(decision) {
@@ -1038,6 +1125,7 @@ body:has(.catalog[open]) { overflow: hidden; }
     let action = "다시 연결";
     if (storedStatus) action = checking ? "확인 중" : "지금 확인";
     setText("reconnect", action);
+    renderGuide();
   }
 
   function renderHome() {
@@ -1100,6 +1188,7 @@ body:has(.catalog[open]) { overflow: hidden; }
   function showGate(kind) {
     const gate = GATES[kind];
     resetCatalog();
+    closeGuide();
     disconnect();
     decisions = [];
     services = [];
@@ -1135,6 +1224,7 @@ body:has(.catalog[open]) { overflow: hidden; }
     confirmedAt = Date.now();
     if (accountChanged) {
       resetCatalog();
+      closeGuide();
       shownAccount = account;
       services = readServices(payload.services);
       catalogChecking = services.some(registry);
