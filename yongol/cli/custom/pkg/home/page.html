@@ -234,6 +234,64 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .item-service { display: block; color: var(--muted); font-size: 12px; line-height: 1.4; unicode-bidi: isolate; }
 .item-text { display: block; font-size: 14px; line-height: 1.5; unicode-bidi: isolate; }
 
+/* MAN의 마지막 칸에서 여는 토문 관리 */
+.add-man { border: 0; background: transparent; color: var(--pine); width: 100%; }
+.add-man .app-face {
+  display: grid; place-items: center; background: #e5f2ed;
+  border: 1.5px dashed #438377; border-radius: 26%;
+}
+.add-man svg { width: 52%; height: 52%; }
+.catalog {
+  width: min(800px, 100%); max-width: none; padding: 0; border: none;
+  color: var(--ink); background: var(--paper); border-radius: 22px;
+  max-height: 90vh; max-height: 90dvh; overscroll-behavior: contain;
+}
+.catalog::backdrop { background: rgb(10 34 29 / .54); }
+body:has(.catalog[open]) { overflow: hidden; }
+.catalog-head, .catalog-actions, .tomun-head { display: flex; gap: 10px; align-items: center; }
+.catalog-head {
+  position: sticky; top: 0; z-index: 1; border-bottom: 1px solid var(--line);
+  background: var(--paper); padding: 12px 18px;
+}
+.catalog-head h2 { flex: 1; font-size: 20px; letter-spacing: -.03em; }
+.catalog .button { min-height: 44px; }
+.catalog button:disabled { opacity: .55; cursor: default; }
+.catalog-content { padding: 18px; }
+.catalog input[type=search], .catalog select {
+  width: 100%; min-width: 0; min-height: 46px; color: var(--ink); padding: 8px 12px;
+  border: 1px solid #a6bcb4; background: var(--paper); font: inherit; font-size: 16px; border-radius: 10px;
+}
+.catalog-actions { flex-wrap: wrap; margin-top: 14px; }
+.catalog-actions > p { flex: 1 1 140px; font-size: 14px; color: var(--muted); }
+.catalog-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(310px,100%),1fr)); gap: 14px; margin-top: 14px; }
+.tomun { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.catalog-results .tomun { border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+.tomun .icon { flex: none; width: 44px; height: 44px; }
+.tomun-head > div { min-width: 0; flex: 1; }
+.tomun h3 { font-size: 17px; line-height: 1.35; }
+.tomun p { font-size: 14px; }
+.tomun .button { margin-top: auto; }
+.tomun dl {
+  display: grid; grid-template-columns: 5em minmax(0,1fr); gap: 8px;
+  padding: 12px 0; margin: 0; border-block: 1px solid var(--line); font-size: 14px;
+}
+.tomun dt { color: var(--muted); }
+.tomun dd { margin: 0; unicode-bidi: isolate; }
+.tomun code { font-size: 12px; line-height: 1.45; }
+.tomun strong { color: var(--pine); }
+.tomun .warn, .catalog-actions .warn { color: var(--amber-ink); }
+.consent {
+  display: flex; align-items: flex-start; gap: 10px; padding: 14px;
+  border-radius: 12px; background: #ebf5f0; cursor: pointer;
+}
+.consent input { flex: none; margin: 2px 0; width: 20px; height: 20px; accent-color: var(--pine); }
+@media (max-width: 560px) {
+  .catalog { width: 100%; height: 100%; max-height: 100dvh; border-radius: 0; }
+  .catalog-head { padding: 8px 12px; }
+  .catalog-content { padding: 14px 12px max(24px, env(safe-area-inset-bottom)); }
+  .catalog .button.primary { padding-inline: 14px; }
+}
+
 @media (min-width: 720px) {
   :root { --gutter: 28px; --icon: 68px; }
   .top { min-height: 88px; }
@@ -302,7 +360,26 @@ button { font: inherit; color: inherit; cursor: pointer; }
       <div class="tabs" role="tablist" aria-label="서비스 분류" id="tabs"></div>
       <section class="launcher" role="tabpanel" id="launcher" tabindex="0">
         <p class="tab-info" id="tab-info"></p>
+        <div class="excluded" id="catalog-error" hidden>
+          <p role="status">토문 관리 상태를 확인하지 못했습니다.</p>
+          <button class="button" type="button" id="catalog-retry">다시 확인</button>
+        </div>
         <ul class="apps" id="apps"></ul>
+        <dialog class="catalog" id="catalog" aria-labelledby="catalog-title">
+          <header class="catalog-head">
+            <button class="button" id="catalog-back" type="button" hidden>목록</button>
+            <h2 id="catalog-title">토문 관리</h2>
+            <button class="button" id="catalog-close" type="button">닫기</button>
+          </header>
+          <div class="catalog-content">
+            <input id="catalog-search" type="search" aria-label="토문 이름이나 기능 검색" placeholder="이름이나 기능으로 검색" autocomplete="off">
+            <div class="catalog-actions">
+              <p role="status" id="catalog-note"></p>
+              <button class="button" id="catalog-reload" type="button">상태 확인</button>
+            </div>
+            <div id="catalog-results" class="catalog-results"></div>
+          </div>
+        </dialog>
         <div class="empty" id="empty" hidden>
           <h2 id="empty-title"></h2>
           <p id="empty-text"></p>
@@ -634,7 +711,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
   // 아이콘을 다시 만들지 않아 요청이 와도 키보드 초점이 유지된다.
   function renderBadges() {
-    for (const link of byId("apps").querySelectorAll(".app")) {
+    for (const link of byId("apps").querySelectorAll("a.app")) {
       const count = decisions.filter((decision) => decision.service === link.dataset.service).length;
       const badge = link.querySelector(".badge");
       badge.hidden = count === 0;
@@ -644,35 +721,422 @@ button { font: inherit; color: inherit; cursor: pointer; }
   }
 
   function renderLauncher() {
+    const launchable = services.filter(canLaunch);
     for (const group of GROUPS) {
       const tab = byId(`tab-${group.id}`);
       const selected = group.id === selectedGroup;
-      const count = services.filter((service) => service.group === group.id).length;
+      const count = launchable.filter((service) => service.group === group.id).length;
       tab.setAttribute("aria-selected", String(selected));
       tab.tabIndex = selected ? 0 : -1;
       tab.lastElementChild.textContent = String(count);
     }
 
     const group = GROUPS.find((candidate) => candidate.id === selectedGroup);
-    const visible = services.filter((service) => service.group === selectedGroup);
+    const visible = launchable.filter((service) => service.group === selectedGroup);
     byId("launcher").setAttribute("aria-labelledby", `tab-${group.id}`);
-    byId("tab-info").textContent = group.info;
+    const checkingMan = group.id === "MAN" && catalogChecking;
+    byId("tab-info").textContent = checkingMan ? "토문의 준비 상태를 확인하고 있습니다." : group.info;
+    byId("catalog-error").hidden = !catalogUnavailable || group.id !== "MAN";
     byId("apps").replaceChildren(...visible.map(makeApp));
+    if (selectedGroup === "MAN" && inventory) byId("apps").append(addMan());
     renderBadges();
-    byId("apps").hidden = visible.length === 0;
-    byId("empty").hidden = visible.length > 0;
+    byId("apps").hidden = !byId("apps").childElementCount;
+    byId("empty").hidden = checkingMan || !byId("apps").hidden;
     byId("empty-title").textContent = group.emptyTitle;
     byId("empty-text").textContent = group.emptyText;
     byId("excluded").hidden = excludedCount === 0;
     byId("excluded").textContent = `등록 정보가 올바르지 않은 서비스 ${excludedCount}개는 표시하지 않았습니다.`;
   }
 
+  // ---------- MAN 관리 ----------
+  // 통문이 허용한 MAN 중 TRMan은 별도 홈 링크 없이 관리 창만 제공한다.
+  const catalog = byId("catalog");
+  // TRMan은 승인된 배포·등록 요청을 최대 90초 동안 처리한다. 이후 조회 시간까지 둔다.
+  const CHANGE_LIMIT_MS = 90000 + REQUEST_LIMIT_MS;
+  const results = byId("catalog-results");
+  const search = byId("catalog-search");
+  const reload = byId("catalog-reload");
+  const back = byId("catalog-back");
+  const stateNames = {
+    absent: "미설치", pending: "진행 중", active: "활성", stopped: "정지", retired: "퇴역", failed: "실패",
+    unmanaged: "미등록", unknown: "확인 불가"
+  };
+  const stages = {
+    deployment: "배포", registration: "권한 등록과 연결", revoke: "권한 회수", stop: "실행 정지",
+    ownership: "관리 대상 확인", ready: "", applied: ""
+  };
+  const actions = { install: "설치", update: "업데이트", stop: "정지", resume: "재개", retire: "퇴역" };
+  const grants = { permissions: "권한", publish: "발행", subscribe: "구독" };
+  const stringList = (list) => Array.isArray(list) && list.every(isText);
+  const registry = (service) => service.name === "trman" && service.group === "MAN";
+  const ready = (item) => item.state === "active" && item.ready;
+  const waiting = (item) => item.state === "pending" || (item.state === "active" && !item.ready);
+  const current = (item) => item.versions.find((v) => v.version === item.version);
+  let inventory = null;
+  let catalogUnavailable = false;
+  let catalogChecking = false;
+  const paused = new Set();
+  let reviewed = "";
+  let operation = null;
+  let catalogTimer = 0;
+
+  function canLaunch(service) {
+    if (service.group !== "MAN") return true;
+    if (registry(service) || paused.has(service.name) || catalogChecking) return false;
+    return !inventory?.has(service.name) || ready(inventory.get(service.name));
+  }
+
+  function renderCatalogAccess() {
+    renderLauncher();
+    renderDecisions();
+  }
+
+  function validVersion(v) {
+    return isObject(v) && isText(v.version) && isText(v.image)
+      && typeof v.digest === "string" && /^sha256:[a-f0-9]{64}$/.test(v.digest)
+      && typeof v.approval === "string" && /^[a-f0-9]{64}$/.test(v.approval)
+      && [v.resources, v.dependencies, v.permissions, v.publish, v.subscribe].every(stringList);
+  }
+
+  function validState(item) {
+    return isObject(item) && typeof item.state === "string" && Object.hasOwn(stateNames, item.state)
+      && Number.isSafeInteger(item.revision) && item.revision >= 0
+      && typeof item.ready === "boolean" && typeof item.stage === "string" && typeof item.reason === "string";
+  }
+
+  function readCatalog(body) {
+    if (!isObject(body) || !Array.isArray(body.items)) throw Error();
+    const unique = new Map();
+    for (const item of body.items) {
+      if (!validState(item) || !isServiceName(item.name) || item.name === "trman" || unique.has(item.name)
+          || !isText(item.title) || !isText(item.description) || typeof item.version !== "string"
+          || !Array.isArray(item.versions) || !item.versions.length || !item.versions.every(validVersion)
+          || new Set(item.versions.map((v) => v.version)).size !== item.versions.length) throw Error();
+      unique.set(item.name, item);
+    }
+    return unique;
+  }
+
+  function catalogButton(label, click, primary = false) {
+    const button = el("button", primary ? "button primary" : "button", label);
+    button.type = "button";
+    button.addEventListener("click", click);
+    return button;
+  }
+
+  function addMan() {
+    const item = el("li");
+    const button = catalogButton("", () => {
+      catalog.showModal();
+      search.focus();
+      loadCatalog();
+    });
+    button.className = "app add-man";
+    button.setAttribute("aria-haspopup", "dialog");
+    const face = el("span", "app-face");
+    const icon = svg("svg", {viewBox:"0 0 32 32", "aria-hidden":"true"});
+    icon.append(stroke("M16 5v22M5 16h22", "currentColor", 3));
+    face.append(icon);
+    button.append(face, el("span", "app-name", "토문 추가"));
+    item.append(button);
+    return item;
+  }
+
+  function note(text, warn = false) {
+    setText("catalog-note", text);
+    byId("catalog-note").classList.toggle("warn", warn);
+  }
+
+  function showList() {
+    reviewed = "";
+    search.hidden = false;
+    back.hidden = true;
+    reload.hidden = false;
+    results.className = "catalog-results";
+    setText("catalog-title", "토문 관리");
+    catalog.scrollTop = 0;
+  }
+
+  function details(rows) {
+    const dl = el("dl");
+    for (const [key, value] of rows) {
+      const dd = el("dd");
+      dd.append(value);
+      dl.append(el("dt", "", key), dd);
+    }
+    return dl;
+  }
+
+  const join = (list) => list.join(" · ") || "없음";
+  function requirements(v) {
+    const names = {cpu:"CPU", memory:"메모리", storage:"저장공간"};
+    return [
+      ["자원", join(v.resources.map((r) => r.replace(/^(cpu|memory|storage)=/, (_, key) => names[key] + " ")))],
+      ["의존 토문", join(v.dependencies)]
+    ];
+  }
+
+  function heading(item) {
+    const title = el("div");
+    title.append(el("h3", "", item.title), el("span", "card-note", item.name));
+    const head = el("div", "tomun-head");
+    const badge = ready(item) ? "pill strong" : waiting(item) || item.reason ? "pill warn" : "pill";
+    head.append(makeIcon(item), title, el("span", badge, waiting(item) ? "준비 중" : stateNames[item.state]));
+    return head;
+  }
+
+  function stageNote(item) {
+    const step = Object.hasOwn(stages, item.stage) ? stages[item.stage] : item.stage;
+    const message = [step, item.reason].filter(Boolean).join(" · ");
+    return message ? el("p", item.reason ? "warn" : "card-note", message) : document.createDocumentFragment();
+  }
+
+  function card(item) {
+    const article = el("article", "tomun");
+    const v = current(item) || item.versions[0];
+    article.append(heading(item), el("p", "", item.description));
+    article.append(stageNote(item));
+    article.append(details([
+      [item.version ? "현재 버전" : "버전", item.version || v.version],
+      ...requirements(v),
+      ...Object.entries(grants).map(([key, label]) => [label, join(v[key])])
+    ]));
+    if (ready(item) && services.some((s) => s.group === "MAN" && s.name === item.name)) {
+      const link = el("a", "button", "열기");
+      link.href = "/" + item.name + "/";
+      article.append(link);
+    }
+    const button = catalogButton(item.state === "absent" ? "설치 검토" : "상세 보기", () => review(item));
+    button.disabled = Boolean(operation);
+    article.append(button);
+    return article;
+  }
+
+  function listCatalog() {
+    if (!inventory || operation || reviewed) return;
+    const term = search.value.trim().toLowerCase();
+    const items = [...inventory.values()].filter((i) => [i.name, i.title, i.description]
+      .some((text) => text.toLowerCase().includes(term)));
+    results.replaceChildren(...items.map(card));
+    note(items.length ? "토문 " + items.length + "개" : term ? "검색 결과가 없습니다." : "등록된 토문이 없습니다.");
+  }
+
+  function review(item) {
+    if (operation || inventory?.get(item.name) !== item) return;
+    clearTimeout(catalogTimer);
+    reviewed = item.name;
+    search.hidden = reload.hidden = true;
+    back.hidden = false;
+    setText("catalog-title", "상세 검토");
+    note("");
+    results.className = "tomun";
+    catalog.scrollTop = 0;
+    back.focus();
+    const options = {
+      absent: ["install"], pending: ["stop", "retire"], active: ["update", "stop", "retire"],
+      stopped: ["resume", "retire"], retired: [], failed: ["stop", "retire"], unknown: [], unmanaged: []
+    };
+    const choices = options[item.state].flatMap((action) => {
+      if (action === "install") return item.versions.map((v) => ({action, v}));
+      if (action === "update") return item.versions.filter((v) => v.version !== item.version).map((v) => ({action, v}));
+      return current(item) ? [{action, v:current(item)}] : [];
+    });
+    const picker = el("select");
+    picker.setAttribute("aria-label", "작업과 버전 선택");
+    for (const {action, v} of choices) picker.append(el("option", "", actions[action] + " · " + v.version));
+    const panel = el("div", "tomun");
+    results.replaceChildren(heading(item), el("p", "", item.description));
+    results.append(stageNote(item));
+    if (choices.length) results.append(picker);
+    results.append(panel);
+    const display = () => {
+      const choice = choices[picker.selectedIndex];
+      const v = choice?.v || current(item) || item.versions[0];
+      const action = choice?.action;
+      panel.replaceChildren(details([
+        ["현재 버전", item.version || "없음"], ["검토 버전", v.version],
+        ["이미지", el("code", "", v.image)], ["지문", el("code", "", v.digest)],
+        ...requirements(v), ...Object.entries(grants).map(([key, label]) => [label, join(v[key])])
+      ]));
+      if (action) approvalPanel(panel, item, action, v);
+      else panel.append(el("p", "card-note", "지금은 변경할 수 없습니다."));
+    };
+    picker.addEventListener("change", display);
+    display();
+  }
+
+  function approvalPanel(panel, item, action, v) {
+    const revoke = action === "retire" || action === "stop";
+    const grantNow = action === "install" || action === "update" || action === "resume";
+    const previous = current(item);
+    if (item.state === "active" && !previous) {
+      panel.append(el("p", "warn", "현재 버전의 권한을 확인할 수 없습니다."));
+      return;
+    }
+    const changes = [];
+    for (const [key, label] of Object.entries(grants)) {
+      const before = item.state === "active" || item.state === "pending" ? previous[key] : [];
+      const after = revoke ? [] : v[key];
+      const more = after.filter((value) => !before.includes(value));
+      const less = before.filter((value) => !after.includes(value));
+      if (more.length) changes.push([label + " 추가", join(more)]);
+      if (less.length) changes.push([label + " 회수", join(less)]);
+    }
+    panel.append(el("strong", "", "권한과 주제 변경"));
+    if (["pending", "failed"].includes(item.state)) panel.append(el("p", "warn", "이전 작업이 완료되지 않았습니다. 남아 있는 권한을 확인하고 회수합니다."));
+    else panel.append(changes.length ? details(changes) : el("p", "", "변경 없음"));
+    if (grantNow) {
+      const missing = v.dependencies.filter((name) => !inventory.has(name) || !ready(inventory.get(name)));
+      if (missing.length) {
+        panel.append(el("p", "warn", "먼저 준비해야 하는 토문이 있습니다. " + join(missing)));
+        return;
+      }
+    }
+    if (revoke) {
+      const dependents = [...inventory.values()].filter((other) =>
+        ["active", "pending"].includes(other.state) && current(other)?.dependencies.includes(item.name));
+      if (dependents.length) {
+        panel.append(el("p", "warn", "먼저 이 토문을 사용하는 토문을 정지하세요. " + join(dependents.map((i) => i.title))));
+        return;
+      }
+    }
+    const effects = {
+      install: "준비가 끝나면 자동으로 활성화됩니다.",
+      update: "선택한 버전으로 교체하고 변경된 권한을 적용합니다.",
+      stop: "메시지 접근을 회수하고 실행을 멈춥니다.",
+      resume: "신원과 승인 범위를 확인한 후 다시 실행합니다.",
+      retire: "권한을 회수하고 실행을 종료합니다. 업무 자료와 백업, 이력은 보존됩니다."
+    };
+    panel.append(el("p", "", effects[action]));
+    const label = el("label", "consent");
+    const consent = el("input");
+    consent.type = "checkbox";
+    const summary = item.title + " " + v.version + " " + actions[action];
+    label.append(consent, el("span", "", summary + " 작업과 위 권한 변경을 승인합니다."));
+    const submit = catalogButton(actions[action] + " 요청", () => {
+      if (operation || !catalog.open || !consent.checked || !submit.isConnected || inventory?.get(item.name) !== item) return;
+      submit.disabled = true;
+      loadCatalog({name:item.name, version:v.version, action, revision:item.revision, approval:v.approval, confirmed:true});
+    }, true);
+    submit.disabled = true;
+    consent.addEventListener("change", () => { submit.disabled = !consent.checked; });
+    panel.append(label, submit);
+  }
+
+  function resetCatalog() {
+    clearTimeout(catalogTimer);
+    operation?.abort();
+    operation = null;
+    inventory = null;
+    paused.clear();
+    catalogUnavailable = false;
+    catalogChecking = false;
+    catalog.close();
+    results.replaceChildren();
+    search.value = "";
+    showList();
+    note("");
+  }
+
+  async function registryRequest(path, signal, change) {
+    const options = { signal, credentials:"same-origin", mode:"same-origin", cache:"no-store",
+      redirect:"manual", headers:{Accept:"application/json"} };
+    if (change) {
+      options.method = "POST";
+      options.headers["Content-Type"] = "application/json";
+      options.body = JSON.stringify(change);
+    }
+    const response = await fetch("/api/trman/" + path, options);
+    if (response.type === "opaqueredirect") throw 401;
+    if (!response.ok) throw response.status;
+    return response.json();
+  }
+
+  // 변경은 한 번만 보낸다. 성공 뒤에도 목록과 홈을 새로 확인해야 열 수 있다.
+  async function loadCatalog(change) {
+    if (operation || !services.some(registry)) return;
+    clearTimeout(catalogTimer);
+    const job = new AbortController();
+    operation = job;
+    const timer = setTimeout(() => job.abort(), change ? CHANGE_LIMIT_MS : REQUEST_LIMIT_MS);
+    const previous = inventory;
+    const position = change ? 0 : catalog.scrollTop;
+    if (change) {
+      search.value = change.name;
+      paused.add(change.name);
+      renderCatalogAccess();
+      showList();
+    }
+    results.replaceChildren();
+    reload.disabled = search.disabled = true;
+    note(change ? "변경 요청을 보내고 있습니다." : "설치 상태를 확인하고 있습니다.");
+    try {
+      if (change) {
+        const result = await registryRequest("change", job.signal, change);
+        if (!validState(result)) throw Error();
+      }
+      const items = readCatalog(await registryRequest("catalog", job.signal));
+      if (operation !== job) return;
+      inventory = items;
+      paused.clear();
+      catalogUnavailable = false;
+      catalogChecking = false;
+      operation = null;
+      renderCatalogAccess();
+      if (catalog.open) {
+        listCatalog();
+        catalog.scrollTop = position;
+        if (change) note("요청을 접수했습니다. 아래에서 현재 상태를 확인하세요.");
+      }
+      if (change || [...items.values()].some((i) => ready(i) && !previous?.get(i.name)?.ready)) checkHome();
+      if ([...items.values()].some(waiting)) catalogTimer = setTimeout(() => loadCatalog(), REFRESH_MS);
+    } catch (error) {
+      if (operation !== job) return;
+      operation = null;
+      if (error === 401) return showGate("signedOut");
+      if (error === 403) {
+        resetCatalog();
+        previous?.forEach((item) => { if (!ready(item)) paused.add(item.name); });
+        renderCatalogAccess();
+        return;
+      }
+      previous?.forEach((item) => paused.add(item.name));
+      inventory = null;
+      catalogUnavailable = true;
+      catalogChecking = false;
+      renderCatalogAccess();
+      const message = error === 409 ? "검토한 내용이나 상태가 달라졌습니다. 다시 확인하고 승인해 주세요."
+        : change ? "변경 결과를 확인하지 못했습니다. 다시 요청하기 전에 상태를 확인하세요."
+        : "토문 목록을 불러오지 못했습니다. 잠시 뒤 상태를 다시 확인하세요.";
+      note(message, true);
+    } finally {
+      clearTimeout(timer);
+      if (!operation) reload.disabled = search.disabled = false;
+    }
+  }
+
+  back.addEventListener("click", () => {
+    showList();
+    search.focus();
+    loadCatalog();
+  });
+  search.addEventListener("input", listCatalog);
+  reload.addEventListener("click", () => loadCatalog());
+  byId("catalog-retry").addEventListener("click", () => loadCatalog());
+  byId("catalog-close").addEventListener("click", () => catalog.close());
+  catalog.addEventListener("close", () => {
+    if (catalog.open) return;
+    search.value = "";
+    results.replaceChildren();
+    showList();
+  });
+
   // ---------- 결정 요청 ----------
 
   function makeDecision(decision) {
     const service = services.find((candidate) => candidate.name === decision.service);
-    const link = el("a", "item");
-    link.href = `/${service.name}/`;
+    const link = el(canLaunch(service) ? "a" : "div", "item");
+    if (link.tagName === "A") link.href = `/${service.name}/`;
     const body = el("span", "item-body");
     body.append(el("span", "item-service", service.title), el("span", "item-text", decision.title));
     link.append(makeIcon(service), body);
@@ -682,7 +1146,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
     return item;
   }
 
-  const decisionKey = (decision) => JSON.stringify([decision.service, decision.id, decision.title]);
+  const decisionKey = (decision) => JSON.stringify([decision.service, decision.id, decision.title,
+    canLaunch(services.find((service) => service.name === decision.service))]);
 
   // 달라진 항목만 넣고 빼서, 목록을 새로 받아도 키보드 초점과 읽던 위치가 유지된다.
   function renderDecisions() {
@@ -802,6 +1267,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   // 확인되지 않은 동안에는 이전 계정과 서비스 정보를 문서에 남기지 않는다.
   function showGate(kind) {
     const gate = GATES[kind];
+    resetCatalog();
     disconnect();
     decisions = [];
     services = [];
@@ -836,8 +1302,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
     storedStatus = status;
     confirmedAt = Date.now();
     if (accountChanged) {
+      resetCatalog();
       shownAccount = account;
       services = readServices(payload.services);
+      catalogChecking = services.some(registry);
       excludedCount = payload.services.length - services.length;
       byId("email").textContent = payload.email;
       byId("email").title = payload.email;
@@ -849,6 +1317,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
     if (accountChanged) {
       renderHome();
       byId("home").hidden = false;
+      if (services.some(registry)) loadCatalog();
     } else {
       renderNews();
     }
