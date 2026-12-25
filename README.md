@@ -1,5 +1,7 @@
 # FrontMan
 
+![버전 v0.1.0](https://img.shields.io/badge/version-v0.1.0-444444) [![통문 설치판 v0.0.1](https://img.shields.io/badge/tongctl-v0.0.1-222222)](https://github.com/tongmun/tongctl/releases/tag/v0.0.1)
+
 FrontMan은 [통문](https://github.com/tongmun/tongmun)이 확인한 사용자에게 그 사람이 쓸 수 있는 서비스를 보여 주는 첫 화면이다. 용골 명세(`yongol/`)에서 서버를 생성한다.
 
 MAN은 토문의 업무 화면, APP은 사용자가 만든 업무 앱, ADM은 출시한 사이트의 관리자 화면을 모은다. 허용된 아이콘을 선택하면 `/{서비스명}/`을 연다. 토문 설치와 관리는 MAN의 **＋ 토문 추가**에서 시작한다.
