@@ -11,6 +11,8 @@ backend:
   tangdown: ko
   auth:
     type: tongmun
+  security_headers:
+    referrer_policy: same-origin
   http:
     port: 8080
 frontend:
