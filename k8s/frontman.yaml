@@ -1,0 +1,133 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: frontman
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: frontman
+automountServiceAccountToken: false
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: frontman
+spec:
+  ca:
+    secretName: frontman-issuer-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: frontman
+spec:
+  secretName: frontman-tls
+  issuerRef:
+    name: frontman
+    kind: Issuer
+    group: cert-manager.io
+  uris:
+    - spiffe://tongmun.com/ns/frontman/sa/frontman
+  usages: [digital signature, client auth]
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontman
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: frontman
+  ports:
+    - {name: http, port: 8080, targetPort: http, protocol: TCP}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontman
+spec:
+  replicas: 1
+  # MsgMan의 front 인스턴스가 두 연결을 동시에 갖지 않도록 한다.
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/name: frontman}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: frontman}
+    spec:
+      serviceAccountName: frontman
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: frontman
+          image: registry.invalid/tongmun/frontman@sha256:ad2494929b2c56a0557e1c203abdf177f6e6cfc792000c3cd79ef979dccc54e0
+          imagePullPolicy: Never
+          args: [serve]
+          ports:
+            - {name: http, containerPort: 8080, protocol: TCP}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 25m, memory: 32Mi}
+            limits: {cpu: 250m, memory: 128Mi}
+          readinessProbe:
+            tcpSocket: {port: http}
+            periodSeconds: 5
+            timeoutSeconds: 2
+          env:
+            - {name: TONGMUN_CLIENT_INSTANCE, value: front}
+            - {name: TONGMUN_CLIENT_URL, value: "wss://msgman.msgman.svc:8443/ws"}
+            - {name: TONGMUN_CLIENT_CA_FILE, value: /trust/msgman/ca.crt}
+            - {name: TONGMUN_CLIENT_CERT_FILE, value: /identity/tls.crt}
+            - {name: TONGMUN_CLIENT_KEY_FILE, value: /identity/tls.key}
+            - {name: PGHOST, value: postgres.postgres.svc}
+            - {name: PGPORT, value: "5432"}
+            - {name: PGDATABASE, value: frontman}
+            - {name: PGUSER, value: frontman}
+            - {name: PGPASSFILE, value: /db/pgpass}
+            - {name: PGSSLMODE, value: verify-full}
+            - {name: PGSSLROOTCERT, value: /trust/postgres/ca.crt}
+          volumeMounts:
+            - {name: identity, mountPath: /identity, readOnly: true}
+            - {name: database, mountPath: /db, readOnly: true}
+            - {name: msgman-ca, mountPath: /trust/msgman, readOnly: true}
+            - {name: postgres-ca, mountPath: /trust/postgres, readOnly: true}
+      volumes:
+        - name: identity
+          secret:
+            secretName: frontman-tls
+            defaultMode: 288
+            items:
+              - {key: tls.crt, path: tls.crt}
+              - {key: tls.key, path: tls.key}
+        - name: database
+          secret:
+            secretName: frontman-db
+            defaultMode: 288
+            items:
+              - {key: pgpass, path: pgpass}
+        - name: msgman-ca
+          configMap:
+            name: frontman-msgman-ca
+            items:
+              - {key: ca.crt, path: ca.crt}
+        - name: postgres-ca
+          configMap:
+            name: frontman-postgres-ca
+            items:
+              - {key: ca.crt, path: ca.crt}

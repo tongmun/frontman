@@ -125,6 +125,30 @@ HTML은 통문의 로그인 화면처럼 용골 `custom/pkg`에 `go:embed`로 �
 - `title`은 비어 있지 않고 제어 문자가 없다.
 - `group`은 `MAN`, `APP`, `ADM` 가운데 하나다.
 
+## 비공개 초기 설치
+
+[Kustomize 구성](k8s/kustomization.yaml)은 `tongctl init`의 오프라인 묶음에 넣을 FrontMan 원본이다. [서버와 인증서](k8s/frontman.yaml), [통신 정책](k8s/networkpolicy.yaml)을 렌더링한 배포 파일은 묶음의 `frontman/k8s/init.json`에 Kubernetes `v1/List`로 둔다. 저장소에 키나 인증서 원문을 두지 않는다.
+
+- 네임스페이스·ServiceAccount·Deployment·Service 이름은 모두 `frontman`이다. 통문이 접근할 주소는 `http://frontman.frontman.svc:8080`이다. ClusterIP만 사용한다. 통문에는 서비스 이름 `front`로 등록한다.
+- 비공개판은 Linux amd64용 정적 실행 파일 한 개로 만든 OCI 이미지다. `registry.invalid`는 오프라인 식별용이다. `imagePullPolicy: Never`이므로 실행 가능한 각 노드의 런타임에 지정한 참조와 다이제스트가 사전에 준비돼야 한다. 렌더링만으로 이미지를 가져오거나 설치하지 않는다.
+- 복제본 하나를 교체 방식으로 실행한다. 컨테이너는 UID·GID 65532로 실행하며 서비스 계정 토큰이나 발급자 개인 키를 마운트하지 않는다.
+- NetworkPolicy를 집행하는 CNI가 필요하다. 입구는 `tongmun` 네임스페이스의 `app.kubernetes.io/name=tongmun` 파드에만 연다. 출구는 MsgMan, PostgreSQL, DNS로 한정한다. 대상 파드의 레이블과 반대편 정책, 같은 파드에 적용되는 다른 허용 정책도 확인한다.
+
+아래 입력은 모두 `frontman` 네임스페이스에 별도로 준비한다.
+
+| 자원 | 조건 |
+|---|---|
+| Secret `frontman-issuer-ca` | 네임스페이스 전용 Issuer가 사용할 발급용 CA의 `tls.crt`와 `tls.key`. MsgMan이 이 발급 체인을 신뢰해야 한다 |
+| ConfigMap `frontman-msgman-ca` | `msgman.msgman.svc` 서버를 검증할 `ca.crt` |
+| ConfigMap `frontman-postgres-ca` | `postgres.postgres.svc` 서버를 검증할 `ca.crt`. PostgreSQL이 TLS와 해당 호스트명을 지원해야 한다 |
+| Secret `frontman-db` | `postgres.postgres.svc:5432`의 `frontman` 데이터베이스와 `frontman` 계정에 맞는 `pgpass`. 전용 스키마와 표를 만들 권한이 필요하다 |
+
+cert-manager의 Certificate가 `frontman-tls`를 발급한다. 기존 Secret이 있다면 소유권과 발급 이력을 먼저 확인하고 임의로 덮어쓰지 않는다. MsgMan에 인스턴스 `front`와 단일 URI SAN `spiffe://tongmun.com/ns/frontman/sa/frontman`을 연결해 `decision.requested` 구독만 승인한다. 구독 등록은 서버가 접속할 때 한다.
+
+**준비 판정** — 파드의 TCP 검사는 8080 포트가 열렸는지만 본다. 실제 연동은 인증한 관리자가 통문을 거쳐 `GET /api/front/home`에서 200과 `decisionStatus=connected`를 확인한다. MAN 관리가 필요하면 같은 응답의 `trman` 허용과 카탈로그 접근도 확인한다. 비인증 요청의 401이나 홈의 200만으로는 MsgMan 연결을 판정할 수 없다.
+
+초기 설치의 AuditMan 실관측은 관리자 인증(`admin_authenticated`), 홈 응답(`front_home_200`), 결정 요청 연결(`decision_connected`), 카탈로그 응답(`trman_catalog_200`), GateMan 정책 집행(`gateman_enforcing`)을 모두 요구한다. 아래 합성 시험 결과는 실관측 증거로 사용할 수 없다.
+
 ## 시험과 빌드
 
 Go 1.27.5와 `/front/`, `backend.auth.type: tongmun`을 지원하는 용골로 빌드한다. 저장소 루트에서 실행한다. `yongl gen`은 기존 출력 폴더를 다시 만들므로 아래 예시는 `artifacts`가 없는 작업 사본에서 실행한다. 생성물은 고치지 않고 명세를 고쳐 다시 생성한다.
@@ -154,6 +178,8 @@ go build -o frontman ./cmd/frontman
 - 미등록·확인 불가 상태, 401·403·409·503 응답과 재조회를 확인했다. 합성 시험은 TRMan의 실제 배포·권한 회수·자료 보존 결과를 검증하지 않는다.
 
 ### 직접 모드 검증
+
+비공개판은 오프라인 Kustomize 렌더링과 OCI 매니페스트·설정·레이어·실행 파일의 지문 대조를 마쳤다. 이미지에서 꺼낸 실행 파일로 격리된 통문·MsgMan·임시 PostgreSQL과 연동해 클라이언트 인증서, PostgreSQL `verify-full`, 인증 후 홈의 `connected`와 `trman` 목록을 확인했다. 인증서와 관리자는 합성 자료를 사용했다. 실제 파드 기동, cert-manager 발급, Secret 마운트, NetworkPolicy 집행과 전체 설치 묶음은 이 시험의 범위 밖이다.
 
 격리된 루프백에서 용골로 생성한 FrontMan·MsgMan·통문을 임시 PostgreSQL과 함께 실행했다. 사용자와 인증서는 시험용으로 만들었다.
 
