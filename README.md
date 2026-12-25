@@ -1,12 +1,12 @@
 # FrontMan
 
-![버전 v0.1.0](https://img.shields.io/badge/version-v0.1.0-444444) [![통문 설치판 v0.0.1](https://img.shields.io/badge/tongctl-v0.0.1-222222)](https://github.com/tongmun/tongctl/releases/tag/v0.0.1)
+![버전 v0.0.1](https://img.shields.io/badge/version-v0.0.1-444444) [![통문 설치판 v0.0.1](https://img.shields.io/badge/tongctl-v0.0.1-222222)](https://github.com/tongmun/tongctl/releases/tag/v0.0.1)
 
 FrontMan은 [통문](https://github.com/tongmun/tongmun)이 확인한 사용자에게 그 사람이 쓸 수 있는 서비스를 보여 주는 첫 화면이다. 용골 명세(`yongol/`)에서 서버를 생성한다.
 
 MAN은 토문의 업무 화면, APP은 사용자가 만든 업무 앱, ADM은 출시한 사이트의 관리자 화면을 모은다. 허용된 아이콘을 선택하면 `/{서비스명}/`을 연다. 토문 설치와 관리는 MAN의 **＋ 토문 추가**에서 시작한다.
 
-**배포 상태** — 용골 v11 개발본으로 생성한 서버를 격리 환경에서 검증했다. MAN 관리 화면은 합성 TRMan 응답으로 시험했다. 실계정 로그인과 실제 토문 설치·퇴역은 검증하지 않았으며 이 작업으로 운영 배포나 외부 공개를 하지 않았다.
+**배포 상태** — 공통 UI와 투명 소나무 파비콘은 내부 배포했다. TRMan 웹 등록 관측은 격리 PostgreSQL 16에서, 관리 화면은 합성 TRMan 응답으로 시험했다. 등록 관측의 운영 적용과 실계정 설치·퇴역은 검증하지 않았다.
 
 ## 신뢰 경계
 
@@ -30,7 +30,7 @@ FrontMan은 통문만 부르는 내부 서버다. 로그인, 세션, 서비스�
 
 계약은 [openapi.yaml](yongol/cli/api/openapi.yaml)에 있다. 서버를 띄우는 명령 `frontman serve`의 계약은 [opencli.yaml](yongol/cli/api/opencli.yaml)에 있다. 두 헤더는 네 작업 모두의 필수 매개변수다.
 
-HTML은 통문의 로그인 화면처럼 용골 `custom/pkg`에 `go:embed`로 넣고 `response.File`로 응답한다. STML은 쓰지 않는다.
+HTML은 용골 `custom/pkg`에 `go:embed`로 넣고 `response.File`로 응답한다. 통문 Go SDK의 `pkg/ui`에서 제공하는 `ui.Render`가 공통 스타일과 통문 표식, 공식 소나무 로고와 파비콘을 삽입한다. 첫 화면은 합성한 HTML의 스타일과 스크립트를 기준으로 CSP 해시를 계산한다. 외부 이미지나 글꼴을 요청하지 않는다.
 
 ## MAN에서 PushMan 열기
 
@@ -40,7 +40,7 @@ HTML은 통문의 로그인 화면처럼 용골 `custom/pkg`에 `go:embed`로 �
 
 ## MAN에서 토문 관리
 
-통문이 사용자의 MAN 목록에 `trman`을 포함하고 TRMan이 `GET /api/trman/catalog`를 허용해야 **＋ 토문 추가**가 나타난다. TRMan 자체에는 별도 홈 링크가 없다. 두 관리 API는 [FrontMan 화면](yongol/cli/custom/pkg/home/page.html)이 같은 출처의 통문을 거쳐 [TRMan](https://github.com/tongmun/trman)에 요청한다. FrontMan 서버는 배포 권한이나 클러스터 자격 증명을 사용하지 않는다.
+통문이 사용자의 MAN 목록에 `trman`을 포함하고 TRMan이 `GET /api/trman/catalog`를 허용해야 **＋ 토문 추가**와 읽기 전용 현황판 `/trman/`이 나타난다. 두 관리 API는 [FrontMan 화면](yongol/cli/custom/pkg/home/page.html)이 같은 출처의 통문을 거쳐 [TRMan](https://github.com/tongmun/trman)에 요청한다. FrontMan 서버는 배포 권한이나 클러스터 자격 증명을 사용하지 않는다. 검토 화면에서 등록 세대, 웹·API 경로, 내부 포트, OpenAPI와 정책 지문을 확인할 수 있다.
 
 통문은 서비스 접근 권한과 변경 요청의 출처를 검사한다. TRMan은 통문이 넣은 전자우편을 `TRMAN_ADMINS`와 대조하고 변경 시 HTTPS 출처를 다시 확인한다. GateMan에서 계약을 강제하는 경우 아래 두 경로와 메서드를 실제 정책에 반영해야 한다. 홈 경로만 허용하면 관리 화면은 사용할 수 없다.
 
@@ -49,16 +49,24 @@ HTML은 통문의 로그인 화면처럼 용골 `custom/pkg`에 `go:embed`로 �
 | 현재 상태 | 검토할 수 있는 작업 |
 |---|---|
 | 미설치 | 선택한 버전 설치 |
-| 활성 | 다른 버전으로 업데이트, 정지, 퇴역 |
+| 활성 | 재발행 또는 다른 버전으로 업데이트, 정지, 퇴역 |
 | 정지 | 같은 버전 재개, 퇴역 |
-| 준비 중 또는 실패 | 진행 단계와 사유 확인 후 정지 또는 퇴역 |
+| 준비 중 또는 실패 | 진행 단계와 사유 확인 후 정지 또는 퇴역. 웹 등록 대기 중에는 재발행 업데이트 가능 |
 | 미등록, 확인 불가, 퇴역 | 조회만 가능 |
+
+버전 `0.0.1`을 유지한 채 새 이미지가 발행되면 TRMan이 `items[].reissue`로 별도 승인값을 제공한다. **재발행 업데이트**에서 현재 지문과 새 지문, 권한 변경을 비교한다. 승인한 경우에만 기존 `revision`과 재발행판의 `version`, `approval`을 사용해 `update`를 요청한다. 카탈로그를 새로 읽어도 자동으로 업데이트하지 않는다.
 
 작업마다 확인란을 선택하고 요청 버튼을 눌러야 한다. 작업이나 버전을 바꾸면 다시 승인해야 한다. 브라우저는 `POST /api/trman/change`에 `name`, `version`, `action`, `revision`, `approval`, `confirmed: true`를 JSON으로 보낸다. TRMan은 승인 대상과 현재 상태를 다시 대조한다. 퇴역은 권한을 회수하고 실행을 끝내며 업무 자료·백업·이력은 보존한다.
 
 변경 응답을 받은 뒤 카탈로그를 다시 읽는다. 준비 중인 토문이 있으면 15초 간격으로 상태를 확인한다. 상세 검토 중에는 자동 조회를 멈춘다. 관리 대상은 카탈로그에서 `state=active`와 `ready=true`를 확인하고 통문이 해당 MAN 화면을 허용해야 열 수 있다. 화면이 없는 토문은 관리 창에서 단계와 사유를 확인한다.
 
 인증이 만료되면(401) 홈을 비우고 관리자 권한이 없으면(403) 관리 창과 ＋를 숨긴다. 승인 내용이 바뀌거나 충돌하면(409) 상태를 다시 조회하고 새로 승인해야 한다. 응답을 확인하지 못한 경우에도 변경을 자동으로 다시 보내지 않는다. **상태 확인**으로 처리 결과부터 확인한다.
+
+## 동적 웹 등록
+
+[등록 관측](yongol/cli/custom/pkg/home/web.go)은 `frontman-trman-db` Secret의 `pgpass`와 `ca.crt`를 `/run/trman`에 읽기 전용으로 마운트한 경우에만 사용한다. 결정 요청 수신과 독립적이다. 기존 DNS와 `postgres.postgres.svc:5432`에만 추가 송신이 필요하다. 연결은 `verify-full`이며 `tongmun` DB의 `trman_web_frontman` 역할은 `trman.web_desired` 조회와 `trman.web_receipts`의 자기 관측행만 사용한다. FrontMan은 계정이나 권한을 만들지 않는다.
+
+10초 간격으로 최신 등록의 경로·서비스·지문과 GateMan·RoleMan·통문의 확인을 대조한 뒤 목록 반영 여부를 회신한다. 관측에 실패하거나 등록이 만료되면 동적 항목을 제외한다. 통문은 동적 MAN에만 `webToken`을 넣어야 한다. 이름과 토큰이 모두 일치하는 항목만 해당 사용자의 목록과 결정 요청 범위에 남는다. 토큰은 웹에 노출하지 않는다. 별도 등록 절차 없이 통문이 직접 위임하는 초기 서비스에는 이 필드를 넣지 않는다.
 
 ## 결정 요청
 

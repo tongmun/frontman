@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: FrontMan
-  version: "0.1.0"
+  version: "0.0.1"
   description: |
     통문만 부르는 내부 서버다. 통문은 사용자를 인증한 뒤 요청마다 X-Tongmun-Email과 X-Tongmun-Services 헤더를 하나씩 넣는다.
     어느 하나라도 없거나, 둘 이상이거나, 형식이 틀리면 모든 작업이 401이어야 한다.
@@ -73,7 +73,7 @@ components:
       name: X-Tongmun-Services
       in: header
       required: true
-      description: 그 사용자가 쓸 수 있는 서비스의 JSON 배열을 채움 문자 없는 base64url로 적은 것. 원소는 name, title, group이고 MAN에만 구독이 허락된 주제의 배열 subscribe가 더 있을 수 있다. subscribe는 응답에 내지 않는다.
+      description: 그 사용자가 쓸 수 있는 서비스의 JSON 배열을 채움 문자 없는 base64url로 적은 것. 원소는 name, title, group이다. MAN에만 구독을 허용한 주제의 배열 subscribe를 추가할 수 있다. 동적으로 등록한 MAN은 현재 등록 UUID인 webToken이 필수다. subscribe와 webToken은 응답에 내지 않는다.
       schema: {type: string}
   schemas:
     Home:

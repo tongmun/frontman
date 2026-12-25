@@ -18,6 +18,7 @@ import (
 	"github.com/gin-gonic/gin"
 	tm "github.com/tangine/tangine/go/pkg/tangine"
 	service "github.com/tangine/tangstd/go/pkg/errors"
+	"github.com/tongmun/tongmun/go/pkg/ui"
 )
 
 // 통문만 넣는 헤더다. 통문은 브라우저가 보낸 같은 이름의 헤더를 버린다.
@@ -36,9 +37,11 @@ var (
 )
 
 //go:embed page.html
-var page string
+var pageTemplate string
 
-// 화면의 스크립트와 꾸밈은 page.html의 것만 돈다. 틀(frame) 안에서는 열리지 않는다.
+var page = ui.Render(pageTemplate)
+
+// 공통 UI와 첫 화면의 CSS를 합친 최종 응답을 기준으로 해시를 계산한다.
 var scriptSource, styleSource = source("script"), source("style")
 
 func source(tag string) string {
@@ -56,7 +59,7 @@ func policy(host string) string {
 		connect += " wss://" + host + "/ws/tongmun"
 	}
 	return "default-src 'none'; script-src " + scriptSource + "; style-src " + styleSource +
-		"; connect-src " + connect + "; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		"; img-src data:; connect-src " + connect + "; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 }
 
 // identity는 요청 하나의 사용자와 그 사람이 쓸 수 있는 서비스다.
@@ -86,7 +89,7 @@ type listed struct {
 	subscribe          []string
 }
 
-// parseList는 약속한 세 필드와 MAN에만 붙는 subscribe만 있는 목록을 받는다.
+// 동적 MAN은 통문이 위임한 등록 토큰과 현재 적용한 TRMan 등록이 일치해야 한다.
 // 다른 필드가 섞이면 걸러 내지 않고 거절한다.
 func parseList(encoded string) ([]listed, bool) {
 	data, err := unpadded.DecodeString(encoded)
@@ -98,9 +101,17 @@ func parseList(encoded string) ([]listed, bool) {
 		return nil, false
 	}
 	list, seen := make([]listed, 0, len(items)), map[string]bool{}
+	web := appliedWeb.Load()
 	for _, item := range items {
 		var s listed
+		var token string
 		fields := 3
+		if raw, ok := item["webToken"]; ok {
+			fields++
+			if json.Unmarshal(raw, &token) != nil || !webUUID.MatchString(token) {
+				return nil, false
+			}
+		}
 		if raw, ok := item["subscribe"]; ok {
 			fields++
 			if s.subscribe, ok = parseTopics(raw); !ok {
@@ -113,10 +124,18 @@ func parseList(encoded string) ([]listed, bool) {
 			}
 		}
 		if len(item) != fields || !serviceName.MatchString(s.name) || reservedNames[s.name] || seen[s.name] || !validTitle(s.title) ||
-			(s.group != "MAN" && s.group != "APP" && s.group != "ADM") || (s.subscribe != nil && s.group != "MAN") {
+			(s.group != "MAN" && s.group != "APP" && s.group != "ADM") || ((s.subscribe != nil || token != "") && s.group != "MAN") {
 			return nil, false
 		}
 		seen[s.name] = true
+		if web != nil && token == "" {
+			if _, dynamic := (*web)[s.name]; dynamic {
+				continue
+			}
+		}
+		if token != "" && !web.matches(s.name, token) {
+			continue
+		}
 		list = append(list, s)
 	}
 	return list, true

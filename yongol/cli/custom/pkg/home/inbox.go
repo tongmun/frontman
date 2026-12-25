@@ -96,20 +96,24 @@ type decisionInbox struct {
 // 닫은 뒤에도 남겨, 종료 중의 조회가 legacy로 보이지 않게 한다.
 var inbox atomic.Pointer[decisionInbox]
 
-// Open은 TONGMUN_CLIENT_URL이 있으면 결정 요청을 받기 시작한다. 없으면 아무 일도 하지 않는다.
+// Open은 웹 등록 관측과 결정 요청 수신을 독립적으로 시작한다.
 // 틀린 설정은 바로 알린다. DB나 MsgMan에 닿지 못하는 것은 뒤에서 다시 시도한다.
 func Open(c tm.Context, _ tm.Backing) error {
+	ctx := tm.GoContext(c)
 	raw := os.Getenv("TONGMUN_CLIENT_URL")
 	if raw == "" {
 		inbox.Store(nil)
-		return nil
+		return startWeb(ctx)
 	}
 	if err := checkInbox(raw); err != nil {
 		return err
 	}
-	ctx := tm.GoContext(c)
 	store, err := openDecisions(ctx)
 	if err != nil {
+		return err
+	}
+	if err := startWeb(ctx); err != nil {
+		store.close()
 		return err
 	}
 	inbox.Store(startInbox(ctx, store, dialMsgMan))
@@ -118,6 +122,10 @@ func Open(c tm.Context, _ tm.Backing) error {
 
 // Close는 받기를 멈추고 기다린 뒤 저장소를 닫는다. 저장하지 못한 것은 확인하지 않았으므로 다시 온다.
 func Close(tm.Context, tm.Backing) error {
+	if o := observer.Swap(nil); o != nil {
+		o.stop()
+		<-o.done
+	}
 	if in := inbox.Load(); in != nil {
 		in.close()
 	}

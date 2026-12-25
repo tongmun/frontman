@@ -253,6 +253,12 @@ func TestPolicy(t *testing.T) {
 
 // 정책은 속성 없는 script와 style 하나씩만 허락한다. 화면이 이 꼴을 벗어나면 브라우저가 막는다.
 func TestPageFitsPolicy(t *testing.T) {
+	if strings.Contains(page, "{{TONGMUN_") || strings.Contains(page, "/*TONGMUN_UI*/") {
+		t.Fatal("공통 UI 치환이 끝나지 않았습니다")
+	}
+	if strings.Count(page, `rel="icon"`) != 1 || strings.Count(page, "data:image/png;base64,iVBORw0KGgo") != 2 || !strings.Contains(policy("front.example"), "; img-src data:;") {
+		t.Fatal("공식 소나무 로고, 파비콘 또는 내장 이미지 전용 정책이 없습니다")
+	}
 	for _, tag := range []string{"script", "style"} {
 		if strings.Count(page, "<"+tag) != 1 || strings.Count(page, "<"+tag+">") != 1 {
 			t.Errorf("속성 없는 <%s>가 정확히 하나가 아니다", tag)

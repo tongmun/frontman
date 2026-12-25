@@ -7,7 +7,7 @@ require (
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/tangine/tangine/go v1.0.2
 	github.com/tangine/tangstd/go v1.0.2
-	github.com/tongmun/tongmun/go v0.1.2-0.20261224121506-a8e601a27c02
+	github.com/tongmun/tongmun/go v0.0.1
 )
 
 require (

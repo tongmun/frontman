@@ -4,339 +4,137 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>통문</title>
+<link rel="icon" type="image/png" sizes="1254x1254" href="data:image/png;base64,{{TONGMUN_FAVICON}}">
 <style>
-:root {
-  color-scheme: light;
-  --ink: #16231f;
-  --muted: #53635d;
-  --line: #d7e0dc;
-  --paper: #ffffff;
-  --ground: #f0f5f3;
-  --pine: #14564a;
-  --seal: #c93a22;
-  --amber-ink: #7a4b00;
-  --amber-paper: #fff3d9;
-  --gutter: 12px;
-  --icon: 56px;
+/*TONGMUN_UI*/
+.news-head, .catalog-head, .catalog-actions, .tomun-head {
+  display: flex; align-items: center; gap: 16px;
 }
-
-*, *::before, *::after { box-sizing: border-box; }
-[hidden] { display: none !important; }
-
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  color: var(--ink);
-  background-color: var(--ground);
-  /* 사발통문의 둥근 배열에서 따온 옅은 동심원 */
-  background-image:
-    linear-gradient(to bottom, rgb(240 245 243 / 0) 0, var(--ground) 520px),
-    repeating-radial-gradient(circle at 88% -60px, #e3ece8 0, #e3ece8 1px, transparent 2px, transparent 46px);
-  background-repeat: no-repeat;
-  font: 400 15px/1.55 system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-}
-
-h1, h2, h3, p, ul { margin: 0; padding: 0; }
-ul { list-style: none; }
-a { color: inherit; text-decoration: none; }
-button { font: inherit; color: inherit; cursor: pointer; }
-:focus-visible { outline: 3px solid #2478c7; outline-offset: 3px; }
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.shell {
-  width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 var(--gutter) 48px;
-}
-
-/* 상부: 로고, 계정, 로그아웃 */
-.top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 72px;
-}
-.brand { display: flex; flex: none; align-items: center; gap: 9px; }
-.brand svg { display: block; width: 40px; height: 40px; }
-.brand h1 { font-size: 21px; font-weight: 750; letter-spacing: -.03em; }
-.account { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
-.account form { flex: none; }
-.email {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
-  padding: 0 14px;
-  border: 1px solid #bccbc5;
-  border-radius: 10px;
-  background: var(--paper);
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.button:hover { border-color: var(--pine); }
-.button.primary { min-height: 46px; padding: 0 24px; border-color: var(--pine); background: var(--pine); color: #fff; }
-.button.primary:hover { background: #0e4338; }
-
-/* 탭 */
-.tabs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  max-width: 440px;
-  margin-top: 8px;
-  padding: 4px;
-  border-radius: 16px;
-  background: #dfe9e5;
-}
+.tabs { display: flex; gap: 32px; border-bottom: 1px solid var(--line); }
 .tab {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 10px 6px;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  color: #40514b;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: .02em;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 52px; padding: 8px 4px; margin-bottom: -1px;
+  border: 0; border-bottom: 2px solid transparent;
+  background: transparent; color: var(--body); font-size: 16px; font-weight: 500;
 }
-.tab:hover { background: #d2dfda; }
-.tab[aria-selected="true"] { background: var(--paper); color: var(--pine); box-shadow: 0 1px 3px rgb(22 35 31 / .16); }
-.tab-count { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-
-/* 앱 아이콘 */
-.launcher { min-height: 270px; padding: 16px 0 32px; border-radius: 12px; }
-.tab-info { max-width: 62ch; padding: 0 4px; color: var(--muted); font-size: 14px; }
+.tab:hover { border-color: var(--line); }
+.tab[aria-selected=true] { border-color: var(--ink); color: var(--ink); font-weight: 700; }
+.tab-count { font-size: 14px; font-variant-numeric: tabular-nums; }
+.launcher { min-height: 268px; padding: 20px 0 40px; }
+.tab-info, .card-note, .empty p, .gate p { color: var(--body); font-size: 14px; }
 .apps {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 22px 4px;
-  margin-top: 24px;
+  display: grid; grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 32px 12px; margin: 40px 0;
 }
+.apps:empty { display: none; }
 .app {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 2px;
-  border-radius: 14px;
-  text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%;
+  border: none; background: transparent; padding: 0; text-align: center;
 }
-.app-face { position: relative; width: var(--icon); height: var(--icon); transition: transform .14s ease-out; }
-.app:hover .app-face { transform: translateY(-3px); }
-.app:active .app-face { transform: scale(.94); }
-.icon { display: block; width: 100%; height: 100%; border-radius: 26%; }
-.app-face .icon { box-shadow: 0 1px 2px rgb(22 35 31 / .18), 0 6px 14px -6px rgb(22 35 31 / .34); }
+.app-face { position: relative; width: var(--icon); height: var(--icon); }
+.icon, .add-man .app-face {
+  display: block; width: 100%; height: 100%; color: var(--ink);
+  border: 1px solid var(--ink); border-radius: 24%; background: #fff;
+}
+.add-man .app-face { width: var(--icon); height: var(--icon); display: grid; place-items: center; }
+.add-man svg { width: 52%; height: 52%; }
+.app:is(:hover,:active) .icon, .add-man:is(:hover,:active) .app-face { background: var(--ink); color: #fff; }
 .app-name {
-  display: -webkit-box;
-  width: 100%;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  font-size: 12.5px;
-  font-weight: 550;
-  line-height: 1.35;
-  unicode-bidi: isolate;
+  display: -webkit-box; width: 100%; overflow: hidden; -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2; font-size: 14px; line-height: 1.4; unicode-bidi: isolate;
 }
 .badge {
-  position: absolute;
-  top: -7px;
-  right: -8px;
-  min-width: 23px;
-  height: 23px;
-  padding: 0 6px;
-  border: 2px solid var(--ground);
-  border-radius: 12px;
-  background: var(--seal);
-  color: #fff;
-  font-size: 11.5px;
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
-  line-height: 19px;
-  text-align: center;
+  position: absolute; top: -8px; right: -8px; min-width: 24px; padding: 0 4px;
+  border: 2px solid #fff; border-radius: 50%; color: #fff; background: var(--ink);
+  font: 600 12px/20px system-ui, sans-serif; font-variant-numeric: tabular-nums;
 }
+.empty, .gate { margin-inline: auto; text-align: center; max-width: 420px; padding: 64px 0 32px; }
+.empty h2, .news-head h2, .catalog-head h2 { font-size: 20px; font-weight: 600; }
+.empty p, .gate p { margin-top: 8px; }
+.excluded { margin-top: 20px; color: var(--error); font-size: 14px; }
+.gate h2 { font-size: 28px; line-height: 1.4; }
+.gate .button, .excluded .button { margin-top: 16px; }
+.gate.waiting h2 { color: var(--body); font-size: 16px; font-weight: 400; }
 
-.empty { max-width: 460px; padding: 40px 4px 8px; }
-.empty h2 { font-size: 18px; letter-spacing: -.02em; }
-.empty p { margin-top: 6px; color: var(--muted); }
-.excluded { margin-top: 24px; padding: 0 4px; color: var(--amber-ink); font-size: 13px; }
-
-/* 확인 중, 인증 없음, 확인 실패 */
-.gate { max-width: 480px; padding: 72px 4px; }
-.gate h2 { font-size: 25px; line-height: 1.3; letter-spacing: -.035em; }
-.gate p { margin-top: 10px; color: var(--muted); }
-.gate .button { margin-top: 24px; }
-.gate.waiting h2 { color: var(--muted); font-size: 17px; letter-spacing: -.01em; }
-.gate.waiting::before {
-  content: "";
-  display: block;
-  width: 30px;
-  height: 30px;
-  margin-bottom: 16px;
-  border: 3px solid #c9d8d2;
-  border-top-color: var(--pine);
-  border-radius: 50%;
-  animation: turn 1s linear infinite;
-}
-@keyframes turn { to { transform: rotate(1turn); } }
-
-/* 하부: 결정 요청 */
-.news { padding-top: 24px; border-top: 1px solid var(--line); }
-.news-head { display: flex; align-items: center; gap: 8px; padding: 0 4px; }
-.news-head h2 { font-size: 18px; letter-spacing: -.025em; }
-.card { margin-top: 14px; padding: 15px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
-.card .button { margin-top: 12px; }
-.pill {
-  flex: none;
-  padding: 2px 9px;
-  border-radius: 20px;
-  background: #e8efec;
-  color: #40514b;
-  font-size: 12px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-.pill.strong { background: var(--pine); color: #fff; }
-.pill.warn { background: var(--amber-paper); color: var(--amber-ink); }
-.card-note { color: var(--muted); font-size: 13px; }
-.item { display: flex; gap: 10px; margin: 0 -6px; padding: 8px 6px; border-radius: 10px; }
-.item:hover { background: #f0f5f3; }
-.item > .icon { flex: none; width: 28px; height: 28px; margin-top: 2px; }
+.news { border-top: 1px solid var(--ink); padding-top: 24px; }
+.news-head { justify-content: space-between; }
+.pill { font-size: 14px; color: var(--body); font-variant-numeric: tabular-nums; flex: none; }
+.pill.strong { font-weight: 700; color: var(--ink); }
+.card { margin-top: 8px; }
+.card .button { margin-top: 16px; }
+#decisions:not(:empty) { margin-top: 16px; }
+.item { display: flex; gap: 16px; align-items: center; padding: 16px 0; border-top: 1px solid var(--line); }
+.item:hover .item-text { text-decoration: underline; text-underline-offset: 4px; }
+.item .icon { width: 40px; height: 40px; flex: none; }
 .item-body { flex: 1; min-width: 0; }
-.item-service { display: block; color: var(--muted); font-size: 12px; line-height: 1.4; unicode-bidi: isolate; }
-.item-text { display: block; font-size: 14px; line-height: 1.5; unicode-bidi: isolate; }
+.item-service, .item-text { display: block; unicode-bidi: isolate; }
+.item-service { font-size: 14px; color: var(--body); }
 
-/* MAN의 마지막 칸에서 여는 토문 관리 */
-.add-man { border: 0; background: transparent; color: var(--pine); width: 100%; }
-.add-man .app-face {
-  display: grid; place-items: center; background: #e5f2ed;
-  border: 1.5px dashed #438377; border-radius: 26%;
-}
-.add-man svg { width: 52%; height: 52%; }
 .catalog {
-  width: min(800px, 100%); max-width: none; padding: 0; border: none;
-  color: var(--ink); background: var(--paper); border-radius: 22px;
-  max-height: 90vh; max-height: 90dvh; overscroll-behavior: contain;
+  width: min(680px, 100%); max-width: none; max-height: 88vh; max-height: 88dvh;
+  padding: 0; color: var(--ink); background: #fff; border: 1px solid var(--ink);
+  border-radius: 5px; overscroll-behavior: contain; scroll-padding-top: 96px;
 }
-.catalog::backdrop { background: rgb(10 34 29 / .54); }
+.catalog::backdrop { background: rgb(0 0 0 / .3); }
 body:has(.catalog[open]) { overflow: hidden; }
-.catalog-head, .catalog-actions, .tomun-head { display: flex; gap: 10px; align-items: center; }
 .catalog-head {
-  position: sticky; top: 0; z-index: 1; border-bottom: 1px solid var(--line);
-  background: var(--paper); padding: 12px 18px;
+  position: sticky; top: 0; z-index: 1; padding: 16px 24px; background: #fff;
+  border-bottom: 1px solid var(--ink);
 }
-.catalog-head h2 { flex: 1; font-size: 20px; letter-spacing: -.03em; }
-.catalog .button { min-height: 44px; }
-.catalog button:disabled { opacity: .55; cursor: default; }
-.catalog-content { padding: 18px; }
+.catalog-head h2 { flex: 1; }
+.catalog-content { padding: 24px; }
 .catalog input[type=search], .catalog select {
-  width: 100%; min-width: 0; min-height: 46px; color: var(--ink); padding: 8px 12px;
-  border: 1px solid #a6bcb4; background: var(--paper); font: inherit; font-size: 16px; border-radius: 10px;
+  width: 100%; min-width: 0; min-height: 48px; color: var(--ink); padding: 8px 12px;
+  border: 1px solid var(--ink); background: #fff; font: inherit; border-radius: 5px;
 }
-.catalog-actions { flex-wrap: wrap; margin-top: 14px; }
-.catalog-actions > p { flex: 1 1 140px; font-size: 14px; color: var(--muted); }
-.catalog-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(310px,100%),1fr)); gap: 14px; margin-top: 14px; }
+.catalog-actions { flex-wrap: wrap; margin-top: 16px; }
+.catalog-actions:has(button[hidden]) { margin-top: 0; }
+.catalog-actions > p { flex: 1 1 120px; font-size: 14px; color: var(--body); }
+.catalog-results { margin-top: 16px; }
 .tomun { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-.catalog-results .tomun { border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
-.tomun .icon { flex: none; width: 44px; height: 44px; }
+.catalog-results .tomun { border-top: 1px solid var(--ink); padding-top: 24px; }
+.catalog-results .tomun + .tomun { margin-top: 32px; }
+.tomun .icon { flex: none; width: 48px; height: 48px; }
 .tomun-head > div { min-width: 0; flex: 1; }
-.tomun h3 { font-size: 17px; line-height: 1.35; }
+.tomun h3 { font-size: 18px; line-height: 1.4; }
 .tomun p { font-size: 14px; }
-.tomun .button { margin-top: auto; }
 .tomun dl {
   display: grid; grid-template-columns: 5em minmax(0,1fr); gap: 8px;
   padding: 12px 0; margin: 0; border-block: 1px solid var(--line); font-size: 14px;
 }
-.tomun dt { color: var(--muted); }
+.tomun dt { color: var(--body); }
 .tomun dd { margin: 0; unicode-bidi: isolate; }
-.tomun code { font-size: 12px; line-height: 1.45; }
-.tomun strong { color: var(--pine); }
-.tomun .warn, .catalog-actions .warn { color: var(--amber-ink); }
-.consent {
-  display: flex; align-items: flex-start; gap: 10px; padding: 14px;
-  border-radius: 12px; background: #ebf5f0; cursor: pointer;
+.tomun code { font-size: 13px; line-height: 1.5; }
+.tomun .warn:not(.pill), .catalog-actions .warn { color: var(--error); }
+.consent { display: flex; align-items: flex-start; gap: 12px; padding-block: 16px; cursor: pointer; }
+.consent input { flex: none; margin: 2px 0; width: 20px; height: 20px; accent-color: var(--ink); }
+@media (max-width: 959px) {
+  .apps { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
-.consent input { flex: none; margin: 2px 0; width: 20px; height: 20px; accent-color: var(--pine); }
-@media (max-width: 560px) {
-  .catalog { width: 100%; height: 100%; max-height: 100dvh; border-radius: 0; }
-  .catalog-head { padding: 8px 12px; }
-  .catalog-content { padding: 14px 12px max(24px, env(safe-area-inset-bottom)); }
-  .catalog .button.primary { padding-inline: 14px; }
+@media (max-width: 719px) {
+  .apps { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 8px; margin: 32px 0; }
+  .tabs { gap: 0; }
+  .tab { flex: 1; }
+  .launcher { min-height: 260px; }
+  .catalog { width: 100%; height: 100%; max-height: 100dvh; border: 0; border-radius: 0; margin: 0; }
+  .catalog-head { padding: 12px var(--gutter); gap: 12px; }
+  .catalog-content { padding: 20px var(--gutter) max(32px, env(safe-area-inset-bottom)); }
+  .catalog-head h2 { font-size: 18px; }
 }
-
-@media (min-width: 720px) {
-  :root { --gutter: 28px; --icon: 68px; }
-  .top { min-height: 88px; }
-  .email { font-size: 14px; }
-  .apps { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 28px 10px; }
-  .app-name { font-size: 13.5px; }
+@media (max-width: 520px) {
+  .gate h2 { font-size: 24px; }
+  .app-name { font-size: 13px; }
 }
-
-@media (min-width: 1100px) {
-  :root { --icon: 76px; }
-  .launcher { min-height: 330px; }
-  .apps { grid-template-columns: repeat(8, minmax(0, 1fr)); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .app-face { transition: none; }
-  .gate.waiting::before { animation: none; }
+@media (max-width: 375px) {
+  .apps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tomun-head { gap: 8px; }
 }
 </style>
 </head>
 <body>
 <div class="shell">
   <header class="top">
-    <div class="brand">
-      <!-- 둘러앉은 이름들 가운데로 문이 열린 모양 -->
-      <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-        <g fill="none" stroke="#14564a" stroke-width="3.6" stroke-linecap="round">
-          <path d="M24 3.5v5.5" stroke="#c93a22"/>
-          <path d="M24 3.5v5.5" transform="rotate(30 24 24)"/>
-          <path d="M24 3.5v5.5" transform="rotate(60 24 24)"/>
-          <path d="M24 3.5v5.5" transform="rotate(90 24 24)"/>
-          <path d="M24 3.5v5.5" transform="rotate(120 24 24)"/>
-          <path d="M24 3.5v5.5" transform="rotate(150 24 24)"/>
-          <path d="M24 3.5v5.5" transform="rotate(180 24 24)"/>
-          <path d="M24 3.5v5.5" transform="rotate(210 24 24)"/>
-          <path d="M24 3.5v5.5" transform="rotate(240 24 24)"/>
-          <path d="M24 3.5v5.5" transform="rotate(270 24 24)"/>
-          <path d="M24 3.5v5.5" transform="rotate(300 24 24)"/>
-          <path d="M24 3.5v5.5" transform="rotate(330 24 24)"/>
-        </g>
-        <path d="M17 32V23a7 7 0 0 1 14 0v9z" fill="#14564a"/>
-        <path d="M24 19.5l4.5 2.5v10H24z" fill="#f0f5f3"/>
-      </svg>
-      <h1>통문</h1>
-    </div>
+    {{TONGMUN_BRAND}}
     <div class="account">
       <span class="email" id="email" hidden></span>
       <form method="post" action="/api/tongmun/logout" id="logout" hidden>
@@ -415,7 +213,7 @@ body:has(.catalog[open]) { overflow: hidden; }
   const GROUPS = [
     {
       id: "MAN",
-      info: "맡은 임무를 계속 수행하는 토문의 업무 화면입니다.",
+      info: "토문의 업무 화면을 엽니다.",
       emptyTitle: "사용할 수 있는 토문이 없습니다",
       emptyText: "이 계정에 권한이 있는 토문만 여기에 표시됩니다."
     },
@@ -493,9 +291,7 @@ body:has(.catalog[open]) { overflow: hidden; }
     return node;
   }
 
-  const fill = (d, color) => svg("path", { d, fill: color });
   const dot = (cx, cy, r, color) => svg("circle", { cx, cy, r, fill: color });
-  const box = (x, y, width, height, rx, color) => svg("rect", { x, y, width, height, rx, fill: color });
   const stroke = (d, color, width) => svg("path", {
     d, fill: "none", stroke: color, "stroke-width": width,
     "stroke-linecap": "round", "stroke-linejoin": "round"
@@ -503,81 +299,43 @@ body:has(.catalog[open]) { overflow: hidden; }
 
   // ---------- 아이콘 ----------
 
+  const ink = "currentColor";
+  const line = (d) => stroke(d, ink, 2.4);
+  const ring = (cx, cy, r) => svg("circle", { cx, cy, r, fill: "none", stroke: ink, "stroke-width": 2.4 });
   const OWN_ICONS = {
     mdman: () => [
-      box(0, 0, 64, 64, 0, "#f2b632"),
-      fill("M19 11h19l11 11v29a3 3 0 0 1-3 3H19a3 3 0 0 1-3-3V14a3 3 0 0 1 3-3z", "#fffdf5"),
-      fill("M38 11v8a3 3 0 0 0 3 3h8z", "#cf8410"),
-      stroke("M26 26l-2 12M32 26l-2 12M22 30h12M21.4 34.4h12", "#4a3308", 2.5),
-      stroke("M39 30h4M39 37h4M22 46h21", "#dcb65c", 2.8)
+      line("M17 11h19l11 11v31H17z M36 11v12h11 M24 31h16 M24 38h12 M24 45h16")
     ],
     talkman: () => [
-      box(0, 0, 64, 64, 0, "#1b8b70"),
-      box(25, 12, 28, 22, 8, "#0d5a47"),
-      fill("M43 31h8v10z", "#0d5a47"),
-      box(11, 22, 34, 23, 9, "#f3fffa"),
-      fill("M17 41h12L17 54z", "#f3fffa"),
-      dot(20, 33.5, 2.6, "#1b8b70"),
-      dot(28, 33.5, 2.6, "#1b8b70"),
-      dot(36, 33.5, 2.6, "#1b8b70")
+      line("M12 24h30v20H25l-9 8v-8h-4z M23 18v-6h29v20h-4 M20 34h14")
+    ],
+    msgman: () => [
+      line("M12 15h40v29H27L14 54V44h-2z M21 24h22 M21 33h15")
     ],
     gateman: () => [
-      box(0, 0, 64, 64, 0, "#263b6b"),
-      fill("M13 53V30a19 19 0 0 1 38 0v23h-8V30a11 11 0 0 0-22 0v23z", "#e8eefc"),
-      fill("M24 53V30a8 8 0 0 1 16 0v23z", "#efbf52"),
-      dot(32, 35, 3.1, "#263b6b"),
-      fill("M30.7 36h2.6l1.5 9h-5.6z", "#263b6b")
+      line("M13 52V30a19 19 0 0 1 38 0v22H13z M21 52V30a11 11 0 0 1 22 0v22 M32 34v8"),
+      dot(32,33,3,ink)
     ],
     pushman: () => [
-      box(0, 0, 64, 64, 0, "#dc5030"),
-      stroke("M20 22v24M20 42c0-11 22-6 22-18v-8", "#fff4ee", 4.2),
-      stroke("M33 23l9-9 9 9", "#fff4ee", 4.2),
-      dot(20, 19, 6, "#fff4ee"),
-      dot(20, 19, 2.4, "#dc5030"),
-      dot(20, 48, 6, "#ffc9a8")
+      line("M20 22v20 M20 39c0-11 23-4 23-17"),
+      ring(20,17,5),ring(43,17,5),ring(20,47,5)
+    ],
+    roleman: () => [
+      line("M32 10l18 7v12q0 16-18 25Q14 45 14 29V17z M23 31l7 7 12-14")
+    ],
+    logman: () => [
+      line("M13 13v37h39 M20 39l10-12 9 7 12-17")
+    ],
+    auditman: () => [
+      ring(27,27,15),line("M38 38l14 14 M20 27l5 5 9-10")
     ]
   };
 
-  const LETTER_THEMES = [
-    { base: "#2f6690", shade: "#244f71" },
-    { base: "#8a3f5f", shade: "#6d2f49" },
-    { base: "#4e6b2f", shade: "#3c5423" },
-    { base: "#5b4b8a", shade: "#463a6d" },
-    { base: "#9a5418", shade: "#7a410f" },
-    { base: "#1f6f78", shade: "#16565d" },
-    { base: "#4a5661", shade: "#37414a" },
-    { base: "#a13d3d", shade: "#7f2e2e" }
-  ];
-
-  const LETTER_MOTIFS = [
-    (shade) => [fill("M0 64V40L64 18v46z", shade)],
-    (shade) => [dot(52, 54, 28, shade)],
-    (shade) => [box(0, 0, 14, 64, 0, shade)],
-    (shade) => [fill("M34 0h30v30z", shade), fill("M0 34v30h30z", shade)],
-    (shade) => [box(0, 49, 64, 15, 0, shade)]
-  ];
-
-  function hash(text) {
-    let value = 2166136261;
-    for (let i = 0; i < text.length; i += 1) {
-      value = Math.imul(value ^ text.charCodeAt(i), 16777619) >>> 0;
-    }
-    return value;
-  }
-
   function letterIcon(service) {
-    const seed = hash(service.name);
-    const theme = LETTER_THEMES[seed % LETTER_THEMES.length];
-    const motif = LETTER_MOTIFS[Math.floor(seed / LETTER_THEMES.length) % LETTER_MOTIFS.length];
-    const letter = Array.from(service.title)[0].toUpperCase();
-    return [
-      box(0, 0, 64, 64, 0, theme.base),
-      ...motif(theme.shade),
-      svg("text", {
-        x: 32, y: 33, fill: "#ffffff", "font-size": 30, "font-weight": 750,
-        "text-anchor": "middle", "dominant-baseline": "central"
-      }, letter)
-    ];
+    return [svg("text", {
+      x: 32, y: 33, fill: ink, "font-size": 30, "font-weight": 500,
+      "text-anchor": "middle", "dominant-baseline": "central"
+    }, Array.from(service.title)[0].toUpperCase())];
   }
 
   function makeIcon(service) {
@@ -749,7 +507,7 @@ body:has(.catalog[open]) { overflow: hidden; }
   }
 
   // ---------- MAN 관리 ----------
-  // 통문이 허용한 MAN 중 TRMan은 별도 홈 링크 없이 관리 창만 제공한다.
+  // 통문과 TRMan이 모두 허용한 관리자에게 현황판과 관리 창을 함께 제공한다.
   const catalog = byId("catalog");
   // TRMan은 승인된 배포·등록 요청을 최대 90초 동안 처리한다. 이후 조회 시간까지 둔다.
   const CHANGE_LIMIT_MS = 90000 + REQUEST_LIMIT_MS;
@@ -763,7 +521,10 @@ body:has(.catalog[open]) { overflow: hidden; }
   };
   const stages = {
     deployment: "배포", registration: "권한 등록과 연결", revoke: "권한 회수", stop: "실행 정지",
-    ownership: "관리 대상 확인", ready: "", applied: ""
+    ownership: "관리 대상 확인", ready: "", applied: "",
+    web_contract: "웹 계약 확인", web_service: "내부 서비스 확인", web_gate: "GateMan 방어 경로 확인",
+    web_role: "RoleMan 권한 확인", web_route: "통문 경로 등록", web_front: "FrontMan 목록 반영",
+    web_unknown: "웹 상태 확인"
   };
   const actions = { install: "설치", update: "업데이트", stop: "정지", resume: "재개", retire: "퇴역" };
   const grants = { permissions: "권한", publish: "발행", subscribe: "구독" };
@@ -772,6 +533,8 @@ body:has(.catalog[open]) { overflow: hidden; }
   const ready = (item) => item.state === "active" && item.ready;
   const waiting = (item) => item.state === "pending" || (item.state === "active" && !item.ready);
   const current = (item) => item.versions.find((v) => v.version === item.version);
+  const canReissue = (item) => item.reissue !== undefined &&
+    (item.state === "active" || (item.state === "pending" && item.stage.startsWith("web_")));
   let inventory = null;
   let catalogUnavailable = false;
   let catalogChecking = false;
@@ -782,7 +545,8 @@ body:has(.catalog[open]) { overflow: hidden; }
 
   function canLaunch(service) {
     if (service.group !== "MAN") return true;
-    if (registry(service) || paused.has(service.name) || catalogChecking) return false;
+    if (paused.has(service.name) || catalogChecking) return false;
+    if (registry(service)) return inventory !== null;
     return !inventory?.has(service.name) || ready(inventory.get(service.name));
   }
 
@@ -791,9 +555,12 @@ body:has(.catalog[open]) { overflow: hidden; }
     renderDecisions();
   }
 
+  const digest = (value) => typeof value === "string" && /^sha256:[a-f0-9]{64}$/.test(value);
   function validVersion(v) {
     return isObject(v) && isText(v.version) && isText(v.image)
-      && typeof v.digest === "string" && /^sha256:[a-f0-9]{64}$/.test(v.digest)
+      && digest(v.digest) && isObject(v.web) && Number.isInteger(v.web.port)
+      && v.web.port > 0 && v.web.port <= 65535
+      && digest(v.web.openapi_sha256) && digest(v.web.policy_sha256)
       && typeof v.approval === "string" && /^[a-f0-9]{64}$/.test(v.approval)
       && [v.resources, v.dependencies, v.permissions, v.publish, v.subscribe].every(stringList);
   }
@@ -809,9 +576,14 @@ body:has(.catalog[open]) { overflow: hidden; }
     const unique = new Map();
     for (const item of body.items) {
       if (!validState(item) || !isServiceName(item.name) || item.name === "trman" || unique.has(item.name)
+          || !Number.isSafeInteger(item.generation) || item.generation < 0
           || !isText(item.title) || !isText(item.description) || typeof item.version !== "string"
           || !Array.isArray(item.versions) || !item.versions.length || !item.versions.every(validVersion)
           || new Set(item.versions.map((v) => v.version)).size !== item.versions.length) throw Error();
+      const next = item.reissue;
+      if (next !== undefined && (!validVersion(next) || next.version !== item.version
+          || !current(item) || next.digest === current(item).digest
+          || item.versions.some((v) => v.approval === next.approval))) throw Error();
       unique.set(item.name, item);
     }
     return unique;
@@ -835,7 +607,7 @@ body:has(.catalog[open]) { overflow: hidden; }
     button.setAttribute("aria-haspopup", "dialog");
     const face = el("span", "app-face");
     const icon = svg("svg", {viewBox:"0 0 32 32", "aria-hidden":"true"});
-    icon.append(stroke("M16 5v22M5 16h22", "currentColor", 3));
+    icon.append(stroke("M16 3v26M3 16h26", "currentColor", 2));
     face.append(icon);
     button.append(face, el("span", "app-name", "토문 추가"));
     item.append(button);
@@ -896,8 +668,10 @@ body:has(.catalog[open]) { overflow: hidden; }
     const v = current(item) || item.versions[0];
     article.append(heading(item), el("p", "", item.description));
     article.append(stageNote(item));
+    if (canReissue(item)) article.append(el("p", "card-note", "같은 버전의 새 이미지가 있습니다. 상세 보기에서 지문을 비교하세요."));
     article.append(details([
       [item.version ? "현재 버전" : "버전", item.version || v.version],
+      ["등록 세대", item.generation ? String(item.generation) : "미등록"],
       ...requirements(v),
       ...Object.entries(grants).map(([key, label]) => [label, join(v[key])])
     ]));
@@ -941,9 +715,13 @@ body:has(.catalog[open]) { overflow: hidden; }
       if (action === "update") return item.versions.filter((v) => v.version !== item.version).map((v) => ({action, v}));
       return current(item) ? [{action, v:current(item)}] : [];
     });
+    if (canReissue(item)) choices.unshift({action:"update", v:item.reissue});
     const picker = el("select");
     picker.setAttribute("aria-label", "작업과 버전 선택");
-    for (const {action, v} of choices) picker.append(el("option", "", actions[action] + " · " + v.version));
+    for (const {action, v} of choices) {
+      const label = v === item.reissue ? "재발행 업데이트" : actions[action];
+      picker.append(el("option", "", label + " · " + v.version));
+    }
     const panel = el("div", "tomun");
     results.replaceChildren(heading(item), el("p", "", item.description));
     results.append(stageNote(item));
@@ -955,7 +733,16 @@ body:has(.catalog[open]) { overflow: hidden; }
       const action = choice?.action;
       panel.replaceChildren(details([
         ["현재 버전", item.version || "없음"], ["검토 버전", v.version],
-        ["이미지", el("code", "", v.image)], ["지문", el("code", "", v.digest)],
+        ["등록 세대", item.generation ? String(item.generation) : "미등록"],
+        ["이미지", el("code", "", v.image)],
+        ...(v === item.reissue ? [
+          ["현재 지문", el("code", "", current(item).digest)],
+          ["새 지문", el("code", "", v.digest)]
+        ] : [["지문", el("code", "", v.digest)]]),
+        ["웹 경로", "/" + item.name + "/"], ["API 경로", "/api/" + item.name + "/"],
+        ["내부 포트", String(v.web.port)],
+        ["OpenAPI 지문", el("code", "", v.web.openapi_sha256)],
+        ["정책 지문", el("code", "", v.web.policy_sha256)],
         ...requirements(v), ...Object.entries(grants).map(([key, label]) => [label, join(v[key])])
       ]));
       if (action) approvalPanel(panel, item, action, v);
@@ -969,6 +756,7 @@ body:has(.catalog[open]) { overflow: hidden; }
     const revoke = action === "retire" || action === "stop";
     const grantNow = action === "install" || action === "update" || action === "resume";
     const previous = current(item);
+    const reissue = v === item.reissue;
     if (item.state === "active" && !previous) {
       panel.append(el("p", "warn", "현재 버전의 권한을 확인할 수 없습니다."));
       return;
@@ -983,7 +771,7 @@ body:has(.catalog[open]) { overflow: hidden; }
       if (less.length) changes.push([label + " 회수", join(less)]);
     }
     panel.append(el("strong", "", "권한과 주제 변경"));
-    if (["pending", "failed"].includes(item.state)) panel.append(el("p", "warn", "이전 작업이 완료되지 않았습니다. 남아 있는 권한을 확인하고 회수합니다."));
+    if (revoke && ["pending", "failed"].includes(item.state)) panel.append(el("p", "warn", "이전 작업이 완료되지 않았습니다. 남아 있는 권한을 확인하고 회수합니다."));
     else panel.append(changes.length ? details(changes) : el("p", "", "변경 없음"));
     if (grantNow) {
       const missing = v.dependencies.filter((name) => !inventory.has(name) || !ready(inventory.get(name)));
@@ -992,7 +780,7 @@ body:has(.catalog[open]) { overflow: hidden; }
         return;
       }
     }
-    if (revoke) {
+    if (revoke || action === "update") {
       const dependents = [...inventory.values()].filter((other) =>
         ["active", "pending"].includes(other.state) && current(other)?.dependencies.includes(item.name));
       if (dependents.length) {
@@ -1002,7 +790,7 @@ body:has(.catalog[open]) { overflow: hidden; }
     }
     const effects = {
       install: "준비가 끝나면 자동으로 활성화됩니다.",
-      update: "선택한 버전으로 교체하고 변경된 권한을 적용합니다.",
+      update: reissue ? "버전 번호를 유지하고 새 지문의 이미지로 교체합니다." : "선택한 버전으로 교체하고 변경된 권한을 적용합니다.",
       stop: "메시지 접근을 회수하고 실행을 멈춥니다.",
       resume: "신원과 승인 범위를 확인한 후 다시 실행합니다.",
       retire: "권한을 회수하고 실행을 종료합니다. 업무 자료와 백업, 이력은 보존됩니다."
@@ -1012,7 +800,9 @@ body:has(.catalog[open]) { overflow: hidden; }
     const consent = el("input");
     consent.type = "checkbox";
     const summary = item.title + " " + v.version + " " + actions[action];
-    label.append(consent, el("span", "", summary + " 작업과 위 권한 변경을 승인합니다."));
+    label.append(consent, el("span", "", summary + (reissue
+      ? "의 현재 지문과 새 지문을 비교했으며 이미지 교체와 위 권한 변경을 승인합니다."
+      : " 작업과 위 권한 변경을 승인합니다.")));
     const submit = catalogButton(actions[action] + " 요청", () => {
       if (operation || !catalog.open || !consent.checked || !submit.isConnected || inventory?.get(item.name) !== item) return;
       submit.disabled = true;
@@ -1321,8 +1111,9 @@ body:has(.catalog[open]) { overflow: hidden; }
     } else {
       renderNews();
     }
-    if (status) scheduleRefresh();
-    else if (!socket && mayConnect) connect();
+    // 결정 수신 방식과 무관하게 등록 만료와 사용자별 권한 변경을 반영한다.
+    scheduleRefresh();
+    if (!status && !socket && mayConnect) connect();
   }
 
   // 확인에 성공한 뒤에만 다음 확인을 잡는다. 실패하면 화면을 비우고 사용자가 누를 때까지 기다린다.

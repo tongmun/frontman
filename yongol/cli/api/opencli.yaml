@@ -1,5 +1,5 @@
 opencliVersion: 1.0.0-alpha.16
-info: {title: "frontman", version: "0.1.0", binary: "frontman", summary: "통문이 확인한 사용자에게 쓸 수 있는 서비스를 보여 주는 첫 화면."}
+info: {title: "frontman", version: "0.0.1", binary: "frontman", summary: "통문이 확인한 사용자에게 쓸 수 있는 서비스를 보여 주는 첫 화면."}
 commands:
   "frontman serve":
     kind: action
