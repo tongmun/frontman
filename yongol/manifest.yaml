@@ -1,0 +1,17 @@
+apiVersion: yongol/v1
+kind: Project
+metadata:
+  name: "frontman"
+  version: "0.1.0"
+  description: 통문이 확인한 사용자에게 쓸 수 있는 서비스를 보여 주는 첫 화면.
+roles: []
+backend:
+  module: "frontman"
+  controller: openapi
+  tangdown: ko
+  auth:
+    type: tongmun
+  http:
+    port: 8080
+frontend:
+  enabled: false

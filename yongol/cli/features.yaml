@@ -1,0 +1,21 @@
+features:
+  - id: home
+    name: 첫 화면
+    desc: 통문이 확인한 사용자에게 그 사람이 쓸 수 있는 서비스를 보여 준다. 신원과 목록은 통문이 요청 헤더에 넣은 것만 쓴다.
+    ops:
+      - op: RootPage
+        path: GET /
+        desc: 첫 화면의 HTML.
+        public: true
+      - op: FrontPage
+        path: GET /front
+        desc: 첫 화면의 HTML. RootPage와 같다.
+        public: true
+      - op: FrontSlashPage
+        path: GET /front/
+        desc: 첫 화면의 HTML. RootPage와 같다.
+        public: true
+      - op: Home
+        path: GET /api/front/home
+        desc: 이 요청의 사용자와 그 사람이 쓸 수 있는 서비스의 표시용 정보.
+        public: true

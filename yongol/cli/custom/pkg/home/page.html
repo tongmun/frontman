@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>통문</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #16231f;
+  --muted: #53635d;
+  --line: #d7e0dc;
+  --paper: #ffffff;
+  --ground: #f0f5f3;
+  --pine: #14564a;
+  --seal: #c93a22;
+  --amber-ink: #7a4b00;
+  --amber-paper: #fff3d9;
+  --gutter: 12px;
+  --icon: 56px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  background-color: var(--ground);
+  /* 사발통문의 둥근 배열에서 따온 옅은 동심원 */
+  background-image:
+    linear-gradient(to bottom, rgb(240 245 243 / 0) 0, var(--ground) 520px),
+    repeating-radial-gradient(circle at 88% -60px, #e3ece8 0, #e3ece8 1px, transparent 2px, transparent 46px);
+  background-repeat: no-repeat;
+  font: 400 15px/1.55 system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid #2478c7; outline-offset: 3px; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.shell {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 var(--gutter) 48px;
+}
+
+/* 상부: 로고, 계정, 로그아웃 */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 72px;
+}
+.brand { display: flex; flex: none; align-items: center; gap: 9px; }
+.brand svg { display: block; width: 40px; height: 40px; }
+.brand h1 { font-size: 21px; font-weight: 750; letter-spacing: -.03em; }
+.account { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
+.account form { flex: none; }
+.email {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid #bccbc5;
+  border-radius: 10px;
+  background: var(--paper);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.button:hover { border-color: var(--pine); }
+.button.primary { min-height: 46px; padding: 0 24px; border-color: var(--pine); background: var(--pine); color: #fff; }
+.button.primary:hover { background: #0e4338; }
+
+/* 탭 */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 440px;
+  margin-top: 8px;
+  padding: 4px;
+  border-radius: 16px;
+  background: #dfe9e5;
+}
+.tab {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 10px 6px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #40514b;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+.tab:hover { background: #d2dfda; }
+.tab[aria-selected="true"] { background: var(--paper); color: var(--pine); box-shadow: 0 1px 3px rgb(22 35 31 / .16); }
+.tab-count { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* 앱 아이콘 */
+.launcher { min-height: 270px; padding: 16px 0 32px; border-radius: 12px; }
+.tab-info { max-width: 62ch; padding: 0 4px; color: var(--muted); font-size: 14px; }
+.apps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px 4px;
+  margin-top: 24px;
+}
+.app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 2px;
+  border-radius: 14px;
+  text-align: center;
+}
+.app-face { position: relative; width: var(--icon); height: var(--icon); transition: transform .14s ease-out; }
+.app:hover .app-face { transform: translateY(-3px); }
+.app:active .app-face { transform: scale(.94); }
+.icon { display: block; width: 100%; height: 100%; border-radius: 26%; }
+.app-face .icon { box-shadow: 0 1px 2px rgb(22 35 31 / .18), 0 6px 14px -6px rgb(22 35 31 / .34); }
+.app-name {
+  display: -webkit-box;
+  width: 100%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 12.5px;
+  font-weight: 550;
+  line-height: 1.35;
+  unicode-bidi: isolate;
+}
+.badge {
+  position: absolute;
+  top: -7px;
+  right: -8px;
+  min-width: 23px;
+  height: 23px;
+  padding: 0 6px;
+  border: 2px solid var(--ground);
+  border-radius: 12px;
+  background: var(--seal);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 19px;
+  text-align: center;
+}
+
+.empty { max-width: 460px; padding: 40px 4px 8px; }
+.empty h2 { font-size: 18px; letter-spacing: -.02em; }
+.empty p { margin-top: 6px; color: var(--muted); }
+.excluded { margin-top: 24px; padding: 0 4px; color: var(--amber-ink); font-size: 13px; }
+
+/* 확인 중, 인증 없음, 확인 실패 */
+.gate { max-width: 480px; padding: 72px 4px; }
+.gate h2 { font-size: 25px; line-height: 1.3; letter-spacing: -.035em; }
+.gate p { margin-top: 10px; color: var(--muted); }
+.gate .button { margin-top: 24px; }
+.gate.waiting h2 { color: var(--muted); font-size: 17px; letter-spacing: -.01em; }
+.gate.waiting::before {
+  content: "";
+  display: block;
+  width: 30px;
+  height: 30px;
+  margin-bottom: 16px;
+  border: 3px solid #c9d8d2;
+  border-top-color: var(--pine);
+  border-radius: 50%;
+  animation: turn 1s linear infinite;
+}
+@keyframes turn { to { transform: rotate(1turn); } }
+
+/* 하부: 결정 요청 */
+.news { padding-top: 24px; border-top: 1px solid var(--line); }
+.news-head { display: flex; align-items: center; gap: 8px; padding: 0 4px; }
+.news-head h2 { font-size: 18px; letter-spacing: -.025em; }
+.card { margin-top: 14px; padding: 15px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
+.card .button { margin-top: 12px; }
+.pill {
+  flex: none;
+  padding: 2px 9px;
+  border-radius: 20px;
+  background: #e8efec;
+  color: #40514b;
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.pill.strong { background: var(--pine); color: #fff; }
+.pill.warn { background: var(--amber-paper); color: var(--amber-ink); }
+.card-note { color: var(--muted); font-size: 13px; }
+.item { display: flex; gap: 10px; margin: 0 -6px; padding: 8px 6px; border-radius: 10px; }
+.item:hover { background: #f0f5f3; }
+.item > .icon { flex: none; width: 28px; height: 28px; margin-top: 2px; }
+.item-body { flex: 1; min-width: 0; }
+.item-service { display: block; color: var(--muted); font-size: 12px; line-height: 1.4; unicode-bidi: isolate; }
+.item-text { display: block; font-size: 14px; line-height: 1.5; unicode-bidi: isolate; }
+
+@media (min-width: 720px) {
+  :root { --gutter: 28px; --icon: 68px; }
+  .top { min-height: 88px; }
+  .email { font-size: 14px; }
+  .apps { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 28px 10px; }
+  .app-name { font-size: 13.5px; }
+}
+
+@media (min-width: 1100px) {
+  :root { --icon: 76px; }
+  .launcher { min-height: 330px; }
+  .apps { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-face { transition: none; }
+  .gate.waiting::before { animation: none; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <div class="brand">
+      <!-- 둘러앉은 이름들 가운데로 문이 열린 모양 -->
+      <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+        <g fill="none" stroke="#14564a" stroke-width="3.6" stroke-linecap="round">
+          <path d="M24 3.5v5.5" stroke="#c93a22"/>
+          <path d="M24 3.5v5.5" transform="rotate(30 24 24)"/>
+          <path d="M24 3.5v5.5" transform="rotate(60 24 24)"/>
+          <path d="M24 3.5v5.5" transform="rotate(90 24 24)"/>
+          <path d="M24 3.5v5.5" transform="rotate(120 24 24)"/>
+          <path d="M24 3.5v5.5" transform="rotate(150 24 24)"/>
+          <path d="M24 3.5v5.5" transform="rotate(180 24 24)"/>
+          <path d="M24 3.5v5.5" transform="rotate(210 24 24)"/>
+          <path d="M24 3.5v5.5" transform="rotate(240 24 24)"/>
+          <path d="M24 3.5v5.5" transform="rotate(270 24 24)"/>
+          <path d="M24 3.5v5.5" transform="rotate(300 24 24)"/>
+          <path d="M24 3.5v5.5" transform="rotate(330 24 24)"/>
+        </g>
+        <path d="M17 32V23a7 7 0 0 1 14 0v9z" fill="#14564a"/>
+        <path d="M24 19.5l4.5 2.5v10H24z" fill="#f0f5f3"/>
+      </svg>
+      <h1>통문</h1>
+    </div>
+    <div class="account">
+      <span class="email" id="email" hidden></span>
+      <form method="post" action="/api/tongmun/logout" id="logout" hidden>
+        <button class="button" type="submit">로그아웃</button>
+      </form>
+    </div>
+  </header>
+
+  <main>
+    <div id="gate-live" aria-live="polite">
+      <section class="gate waiting" id="gate">
+        <h2 id="gate-title">로그인과 권한을 확인하고 있습니다</h2>
+        <p id="gate-text" hidden></p>
+        <a class="button primary" id="login" href="/" hidden>로그인</a>
+        <button class="button primary" id="retry" type="button" hidden>다시 확인</button>
+      </section>
+    </div>
+    <noscript><p>이 화면을 보려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
+
+    <div id="home" hidden>
+      <div class="tabs" role="tablist" aria-label="서비스 분류" id="tabs"></div>
+      <section class="launcher" role="tabpanel" id="launcher" tabindex="0">
+        <p class="tab-info" id="tab-info"></p>
+        <ul class="apps" id="apps"></ul>
+        <div class="empty" id="empty" hidden>
+          <h2 id="empty-title"></h2>
+          <p id="empty-text"></p>
+        </div>
+        <p class="excluded" id="excluded" hidden></p>
+      </section>
+
+      <section class="news" aria-labelledby="news-title">
+        <div class="news-head">
+          <h2 id="news-title">결정 요청</h2>
+          <span class="pill" id="news-state" role="status"></span>
+        </div>
+        <div class="card">
+          <p class="card-note" id="news-note"></p>
+          <button class="button" id="reconnect" type="button" hidden>다시 연결</button>
+          <ul id="decisions"></ul>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const HOME_URL = "/api/front/home";
+  const REQUEST_LIMIT_MS = 15000;
+  const SOCKET_URL = `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/ws/tongmun`;
+  const RESERVED_NAMES = ["front", "api", "ws", "v1", "health", "tongmun"];
+
+  const GROUPS = [
+    {
+      id: "MAN",
+      info: "맡은 임무를 계속 수행하는 토문의 업무 화면입니다.",
+      emptyTitle: "사용할 수 있는 토문이 없습니다",
+      emptyText: "이 계정에 권한이 있는 토문만 여기에 표시됩니다."
+    },
+    {
+      id: "APP",
+      info: "필요한 업무에 맞춰 만든 앱입니다.",
+      emptyTitle: "사용할 수 있는 업무 앱이 없습니다",
+      emptyText: "이 계정에 권한이 있는 앱만 여기에 표시됩니다."
+    },
+    {
+      id: "ADM",
+      info: "이미 출시한 서비스 사이트의 관리자 화면입니다.",
+      emptyTitle: "사용할 수 있는 관리자 화면이 없습니다",
+      emptyText: "관리 권한이 있는 사이트만 여기에 표시됩니다."
+    }
+  ];
+
+  const GATES = {
+    waiting: { title: "로그인과 권한을 확인하고 있습니다" },
+    signedOut: {
+      title: "로그인이 필요합니다",
+      text: "로그인 정보가 없거나 만료되었습니다. 로그인하면 사용할 수 있는 서비스가 표시됩니다.",
+      login: true
+    },
+    denied: {
+      title: "이 계정으로는 홈을 열 수 없습니다",
+      text: "통문이 접근을 허용하지 않았습니다. 다른 계정을 쓰려면 먼저 로그아웃해 주세요.",
+      retry: true,
+      logout: true
+    },
+    offline: {
+      title: "통문에 연결하지 못했습니다",
+      text: "로그인 상태를 확인할 수 없습니다. 네트워크 연결을 확인한 뒤 다시 시도해 주세요.",
+      retry: true,
+      logout: true
+    },
+    failed: {
+      title: "홈 정보를 불러오지 못했습니다",
+      text: "서버가 올바른 응답을 보내지 않았습니다. 잠시 후 다시 시도해 주세요.",
+      retry: true,
+      logout: true
+    }
+  };
+
+  const byId = (id) => document.getElementById(id);
+
+  let services = [];
+  let excludedCount = 0;
+  let shownBody = "";
+  let decisions = [];
+  let socket = null;
+  let mayConnect = true; // 끊기면 false. 사용자가 누를 때만 다시 켜서 반복 연결을 막는다.
+  let selectedGroup = "MAN";
+  let latestRequest = 0;
+  let activeController = null;
+
+  // ---------- 요소 만들기: 받은 문자열은 항상 텍스트로만 넣는다 ----------
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function svg(tag, attributes, text) {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  const fill = (d, color) => svg("path", { d, fill: color });
+  const dot = (cx, cy, r, color) => svg("circle", { cx, cy, r, fill: color });
+  const box = (x, y, width, height, rx, color) => svg("rect", { x, y, width, height, rx, fill: color });
+  const stroke = (d, color, width) => svg("path", {
+    d, fill: "none", stroke: color, "stroke-width": width,
+    "stroke-linecap": "round", "stroke-linejoin": "round"
+  });
+
+  // ---------- 아이콘 ----------
+
+  const OWN_ICONS = {
+    mdman: () => [
+      box(0, 0, 64, 64, 0, "#f2b632"),
+      fill("M19 11h19l11 11v29a3 3 0 0 1-3 3H19a3 3 0 0 1-3-3V14a3 3 0 0 1 3-3z", "#fffdf5"),
+      fill("M38 11v8a3 3 0 0 0 3 3h8z", "#cf8410"),
+      stroke("M26 26l-2 12M32 26l-2 12M22 30h12M21.4 34.4h12", "#4a3308", 2.5),
+      stroke("M39 30h4M39 37h4M22 46h21", "#dcb65c", 2.8)
+    ],
+    talkman: () => [
+      box(0, 0, 64, 64, 0, "#1b8b70"),
+      box(25, 12, 28, 22, 8, "#0d5a47"),
+      fill("M43 31h8v10z", "#0d5a47"),
+      box(11, 22, 34, 23, 9, "#f3fffa"),
+      fill("M17 41h12L17 54z", "#f3fffa"),
+      dot(20, 33.5, 2.6, "#1b8b70"),
+      dot(28, 33.5, 2.6, "#1b8b70"),
+      dot(36, 33.5, 2.6, "#1b8b70")
+    ],
+    gateman: () => [
+      box(0, 0, 64, 64, 0, "#263b6b"),
+      fill("M13 53V30a19 19 0 0 1 38 0v23h-8V30a11 11 0 0 0-22 0v23z", "#e8eefc"),
+      fill("M24 53V30a8 8 0 0 1 16 0v23z", "#efbf52"),
+      dot(32, 35, 3.1, "#263b6b"),
+      fill("M30.7 36h2.6l1.5 9h-5.6z", "#263b6b")
+    ],
+    pushman: () => [
+      box(0, 0, 64, 64, 0, "#dc5030"),
+      stroke("M20 22v24M20 42c0-11 22-6 22-18v-8", "#fff4ee", 4.2),
+      stroke("M33 23l9-9 9 9", "#fff4ee", 4.2),
+      dot(20, 19, 6, "#fff4ee"),
+      dot(20, 19, 2.4, "#dc5030"),
+      dot(20, 48, 6, "#ffc9a8")
+    ]
+  };
+
+  const LETTER_THEMES = [
+    { base: "#2f6690", shade: "#244f71" },
+    { base: "#8a3f5f", shade: "#6d2f49" },
+    { base: "#4e6b2f", shade: "#3c5423" },
+    { base: "#5b4b8a", shade: "#463a6d" },
+    { base: "#9a5418", shade: "#7a410f" },
+    { base: "#1f6f78", shade: "#16565d" },
+    { base: "#4a5661", shade: "#37414a" },
+    { base: "#a13d3d", shade: "#7f2e2e" }
+  ];
+
+  const LETTER_MOTIFS = [
+    (shade) => [fill("M0 64V40L64 18v46z", shade)],
+    (shade) => [dot(52, 54, 28, shade)],
+    (shade) => [box(0, 0, 14, 64, 0, shade)],
+    (shade) => [fill("M34 0h30v30z", shade), fill("M0 34v30h30z", shade)],
+    (shade) => [box(0, 49, 64, 15, 0, shade)]
+  ];
+
+  function hash(text) {
+    let value = 2166136261;
+    for (let i = 0; i < text.length; i += 1) {
+      value = Math.imul(value ^ text.charCodeAt(i), 16777619) >>> 0;
+    }
+    return value;
+  }
+
+  function letterIcon(service) {
+    const seed = hash(service.name);
+    const theme = LETTER_THEMES[seed % LETTER_THEMES.length];
+    const motif = LETTER_MOTIFS[Math.floor(seed / LETTER_THEMES.length) % LETTER_MOTIFS.length];
+    const letter = Array.from(service.title)[0].toUpperCase();
+    return [
+      box(0, 0, 64, 64, 0, theme.base),
+      ...motif(theme.shade),
+      svg("text", {
+        x: 32, y: 33, fill: "#ffffff", "font-size": 30, "font-weight": 750,
+        "text-anchor": "middle", "dominant-baseline": "central"
+      }, letter)
+    ];
+  }
+
+  function makeIcon(service) {
+    const icon = svg("svg", { viewBox: "0 0 64 64", class: "icon", "aria-hidden": "true", focusable: "false" });
+    const draw = Object.hasOwn(OWN_ICONS, service.name) ? OWN_ICONS[service.name] : letterIcon;
+    icon.append(...draw(service));
+    return icon;
+  }
+
+  // ---------- 응답 해석 ----------
+
+  const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+
+  const isText = (value) => typeof value === "string" && value.trim() !== "";
+  const isServiceName = (value) => typeof value === "string"
+    && /^[a-z][a-z0-9-]{0,62}$/.test(value)
+    && !value.endsWith("-")
+    && !RESERVED_NAMES.includes(value);
+
+  function readServices(list) {
+    const seen = new Set();
+    const accepted = [];
+    for (const raw of list) {
+      const valid = isObject(raw)
+        && isServiceName(raw.name)
+        && isText(raw.title)
+        && GROUPS.some((group) => group.id === raw.group)
+        && !seen.has(raw.name);
+      if (!valid) continue;
+      seen.add(raw.name);
+      accepted.push({ name: raw.name, title: raw.title.trim(), group: raw.group });
+    }
+    return accepted;
+  }
+
+  // 허용된 서비스의 결정 요청이 아니면 null
+  function readDecision(data) {
+    let raw;
+    try {
+      raw = JSON.parse(data);
+    } catch {
+      return null;
+    }
+    const valid = isObject(raw)
+      && raw.type === "decision_required"
+      && [raw.service, raw.topic, raw.id, raw.title].every(isText)
+      && services.some((service) => service.name === raw.service);
+    return valid ? { service: raw.service, id: raw.id, title: raw.title } : null;
+  }
+
+  // ---------- 탭과 앱 ----------
+
+  function buildTabs() {
+    for (const group of GROUPS) {
+      const tab = el("button", "tab");
+      tab.type = "button";
+      tab.id = `tab-${group.id}`;
+      tab.setAttribute("role", "tab");
+      tab.setAttribute("aria-controls", "launcher");
+      tab.append(el("span", "", group.id), el("span", "tab-count"));
+      tab.addEventListener("click", () => selectGroup(group.id));
+      byId("tabs").append(tab);
+    }
+    byId("tabs").addEventListener("keydown", moveTab);
+  }
+
+  function moveTab(event) {
+    const current = GROUPS.findIndex((group) => group.id === selectedGroup);
+    const last = GROUPS.length - 1;
+    const targets = {
+      ArrowRight: current === last ? 0 : current + 1,
+      ArrowLeft: current === 0 ? last : current - 1,
+      Home: 0,
+      End: last
+    };
+    if (!Object.hasOwn(targets, event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    const next = GROUPS[targets[event.key]].id;
+    selectGroup(next);
+    byId(`tab-${next}`).focus();
+  }
+
+  function selectGroup(id) {
+    selectedGroup = id;
+    renderLauncher();
+  }
+
+  function makeApp(service) {
+    const link = el("a", "app");
+    link.href = `/${service.name}/`;
+    link.title = service.title;
+    link.dataset.service = service.name;
+
+    const face = el("span", "app-face");
+    const badge = el("span", "badge");
+    badge.setAttribute("aria-hidden", "true");
+    face.append(makeIcon(service), badge);
+    link.append(face, el("span", "app-name", service.title), el("span", "sr-only"));
+
+    const item = el("li");
+    item.append(link);
+    return item;
+  }
+
+  // 아이콘을 다시 만들지 않아 요청이 와도 키보드 초점이 유지된다.
+  function renderBadges() {
+    for (const link of byId("apps").querySelectorAll(".app")) {
+      const count = decisions.filter((decision) => decision.service === link.dataset.service).length;
+      const badge = link.querySelector(".badge");
+      badge.hidden = count === 0;
+      badge.textContent = count > 99 ? "99+" : String(count);
+      link.querySelector(".sr-only").textContent = count > 0 ? `결정 요청 ${count}건` : "";
+    }
+  }
+
+  function renderLauncher() {
+    for (const group of GROUPS) {
+      const tab = byId(`tab-${group.id}`);
+      const selected = group.id === selectedGroup;
+      const count = services.filter((service) => service.group === group.id).length;
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      tab.lastElementChild.textContent = String(count);
+    }
+
+    const group = GROUPS.find((candidate) => candidate.id === selectedGroup);
+    const visible = services.filter((service) => service.group === selectedGroup);
+    byId("launcher").setAttribute("aria-labelledby", `tab-${group.id}`);
+    byId("tab-info").textContent = group.info;
+    byId("apps").replaceChildren(...visible.map(makeApp));
+    renderBadges();
+    byId("apps").hidden = visible.length === 0;
+    byId("empty").hidden = visible.length > 0;
+    byId("empty-title").textContent = group.emptyTitle;
+    byId("empty-text").textContent = group.emptyText;
+    byId("excluded").hidden = excludedCount === 0;
+    byId("excluded").textContent = `등록 정보가 올바르지 않은 서비스 ${excludedCount}개는 표시하지 않았습니다.`;
+  }
+
+  // ---------- 결정 요청 ----------
+
+  function makeDecision(decision) {
+    const service = services.find((candidate) => candidate.name === decision.service);
+    const link = el("a", "item");
+    link.href = `/${service.name}/`;
+    const body = el("span", "item-body");
+    body.append(el("span", "item-service", service.title), el("span", "item-text", decision.title));
+    link.append(makeIcon(service), body);
+    const item = el("li");
+    item.append(link);
+    return item;
+  }
+
+  function renderState() {
+    let view = { pill: "pill warn", state: "미연결", note: "통문에 연결되지 않아 결정 요청이 있는지 알 수 없습니다." };
+    if (socket?.readyState === WebSocket.CONNECTING) {
+      view = { pill: "pill", state: "연결 중", note: "통문에 연결하고 있습니다." };
+    } else if (decisions.length > 0) {
+      view = { pill: "pill strong", state: `${decisions.length}건`, note: "" };
+    } else if (socket) {
+      view = { pill: "pill", state: "연결됨", note: "연결된 뒤 받은 결정 요청이 없습니다." };
+    }
+    byId("news-state").className = view.pill;
+    byId("news-state").textContent = view.state;
+    byId("news-note").textContent = view.note;
+    byId("news-note").hidden = view.note === "";
+    byId("reconnect").hidden = socket !== null;
+  }
+
+  function renderHome() {
+    renderLauncher();
+    byId("decisions").replaceChildren(...decisions.map(makeDecision));
+    renderState();
+  }
+
+  function receive(data) {
+    const decision = readDecision(data);
+    if (!decision) return;
+    if (decisions.some(({ service, id }) => service === decision.service && id === decision.id)) return;
+    decisions.unshift(decision);
+    byId("decisions").prepend(makeDecision(decision));
+    renderBadges();
+    renderState();
+  }
+
+  // 받기만 한다. 이미 버린 연결에서 늦게 온 이벤트는 무시한다.
+  function connect() {
+    let opened;
+    try {
+      opened = new WebSocket(SOCKET_URL);
+    } catch {
+      mayConnect = false;
+      renderState();
+      return;
+    }
+    socket = opened;
+    opened.addEventListener("open", () => {
+      if (opened === socket) renderState();
+    });
+    opened.addEventListener("message", (event) => {
+      if (opened === socket) receive(event.data);
+    });
+    // 권한 철회(1008)를 포함해 끊기면 곧바로 비우고 권한만 다시 확인한다.
+    opened.addEventListener("close", () => {
+      if (opened !== socket) return;
+      mayConnect = false;
+      recheck();
+    });
+    renderState();
+  }
+
+  function disconnect() {
+    const closing = socket;
+    socket = null;
+    closing?.close();
+  }
+
+  // ---------- 인증 상태 ----------
+
+  // 확인되지 않은 동안에는 이전 계정과 서비스 정보를 문서에 남기지 않는다.
+  function showGate(kind) {
+    const gate = GATES[kind];
+    disconnect();
+    decisions = [];
+    services = [];
+    excludedCount = 0;
+    shownBody = "";
+    byId("home").hidden = true;
+    renderHome();
+    byId("email").textContent = "";
+    byId("email").removeAttribute("title");
+    byId("email").hidden = true;
+    byId("logout").hidden = !gate.logout;
+
+    byId("gate").classList.toggle("waiting", kind === "waiting");
+    byId("gate-title").textContent = gate.title;
+    byId("gate-text").textContent = gate.text ?? "";
+    byId("gate-text").hidden = !gate.text;
+    byId("login").hidden = !gate.login;
+    byId("retry").hidden = !gate.retry;
+    byId("gate").hidden = false;
+  }
+
+  function showHome(body, payload) {
+    // 응답이 달라지면 계정이나 권한이 바뀐 것으로 보고 이전 연결과 요청을 버린다.
+    if (body !== shownBody) {
+      disconnect();
+      decisions = [];
+      shownBody = body;
+      services = readServices(payload.services);
+      excludedCount = payload.services.length - services.length;
+      byId("email").textContent = payload.email;
+      byId("email").title = payload.email;
+      byId("email").hidden = false;
+      byId("logout").hidden = false;
+      byId("gate").hidden = true;
+      renderHome();
+      byId("home").hidden = false;
+    }
+    if (!socket && mayConnect) connect();
+  }
+
+  async function requestHome(signal) {
+    const response = await fetch(HOME_URL, {
+      headers: { Accept: "application/json" },
+      credentials: "same-origin",
+      cache: "no-store",
+      redirect: "manual",
+      signal
+    });
+    // 로그인 화면으로 돌려보내는 응답도 인증 정보가 없는 것으로 본다.
+    if (response.status === 401 || response.type === "opaqueredirect") return { gate: "signedOut" };
+    if (response.status === 403) return { gate: "denied" };
+    if (!response.ok) return { gate: "failed" };
+
+    const body = await response.text();
+    let payload;
+    try {
+      payload = JSON.parse(body);
+    } catch {
+      return { gate: "failed" };
+    }
+    const valid = isObject(payload)
+      && isText(payload.email)
+      && Array.isArray(payload.services);
+    return valid ? { body, payload } : { gate: "failed" };
+  }
+
+  function cancelRequest() {
+    latestRequest += 1;
+    activeController?.abort();
+    activeController = null;
+  }
+
+  async function checkHome() {
+    cancelRequest();
+    const request = latestRequest;
+    const controller = new AbortController();
+    activeController = controller;
+    const limit = setTimeout(() => controller.abort(), REQUEST_LIMIT_MS);
+
+    let result;
+    try {
+      result = await requestHome(controller.signal);
+    } catch {
+      result = { gate: "offline" };
+    } finally {
+      clearTimeout(limit);
+    }
+
+    if (request !== latestRequest) return;
+    if (result.gate) showGate(result.gate);
+    else showHome(result.body, result.payload);
+  }
+
+  function recheck() {
+    showGate("waiting");
+    checkHome();
+  }
+
+  function retry() {
+    mayConnect = true;
+    recheck();
+  }
+
+  // ---------- 시작 ----------
+
+  buildTabs();
+  recheck();
+
+  byId("retry").addEventListener("click", retry);
+  byId("reconnect").addEventListener("click", retry);
+
+  // 떠날 때 비워 두어 뒤로 가기로 복원돼도 이전 정보가 보이지 않게 한다.
+  window.addEventListener("pagehide", () => {
+    cancelRequest();
+    showGate("waiting");
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) recheck();
+  });
+  // 연결이 살아 있으면 받은 요청을 둔 채 확인하고, 아니면 먼저 비운다.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    if (socket) checkHome();
+    else recheck();
+  });
+})();
+</script>
+</body>
+</html>
